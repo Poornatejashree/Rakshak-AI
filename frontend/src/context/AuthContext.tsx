@@ -25,9 +25,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const fetchProfile = async () => {
     try {
-      const response = await api.get<UserProfile>("/auth/me");
-      setUser(response.data);
-      localStorage.setItem("user", JSON.stringify(response.data));
+      const response = await api.get<any>("/auth/me");
+      const mappedUser: UserProfile = {
+        id: response.data.user_id,
+        username: response.data.full_name,
+        email: response.data.email,
+        role: response.data.role,
+        is_active: response.data.is_active
+      };
+      setUser(mappedUser);
+      localStorage.setItem("user", JSON.stringify(mappedUser));
     } catch (err) {
       logout();
     } finally {
@@ -62,8 +69,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.setItem("token", access_token);
       
       // Fetch profile details to fully hydrate user state
-      const profileResponse = await api.get<UserProfile>("/auth/me");
-      const userProfile = profileResponse.data;
+      const profileResponse = await api.get<any>("/auth/me");
+      const userProfile: UserProfile = {
+        id: profileResponse.data.user_id,
+        username: profileResponse.data.full_name,
+        email: profileResponse.data.email,
+        role: profileResponse.data.role,
+        is_active: profileResponse.data.is_active
+      };
       
       setUser(userProfile);
       localStorage.setItem("user", JSON.stringify(userProfile));
@@ -75,6 +88,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setLoading(false);
     }
   };
+
 
   const logout = () => {
     localStorage.removeItem("token");

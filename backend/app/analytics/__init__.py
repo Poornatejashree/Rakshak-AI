@@ -1,0 +1,5 @@
+from app.analytics.trend_analysis import CrimeTrendAnalyzer
+from app.analytics.hotspot_prediction import CrimeHotspotPredictor
+from app.analytics.risk_scoring import CrimeRiskScorer, PostgresSeverityWeights
+from app.analytics.anomaly_detection import CrimeAnomalyDetector
+from app.analytics.pattern_discovery import CrimePatternDiscoverer

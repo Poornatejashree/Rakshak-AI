@@ -37,24 +37,25 @@ export const Login: React.FC = () => {
   const handleQuickInject = (role: string) => {
     switch (role) {
       case "Admin":
-        setUsername("admin");
-        setPassword("admin123");
+        setUsername("officer1@rakshak.gov");
+        setPassword("password123");
         break;
       case "Investigator":
-        setUsername("investigator");
-        setPassword("investigator123");
+        setUsername("officer6@rakshak.gov");
+        setPassword("password123");
         break;
       case "Analyst":
-        setUsername("analyst");
-        setPassword("analyst123");
+        setUsername("officer3@rakshak.gov");
+        setPassword("password123");
         break;
       case "Supervisor":
-        setUsername("supervisor");
-        setPassword("supervisor123");
+        setUsername("officer5@rakshak.gov");
+        setPassword("password123");
         break;
     }
     setError(null);
   };
+
 
   return (
     <div className="min-h-screen relative flex items-center justify-center bg-[#030712] overflow-hidden px-4 select-none">

@@ -20,12 +20,14 @@ from app.models.investigation import Investigation
 from app.models.vehicle import Vehicle
 from app.models.weapon import Weapon
 from app.models.financial_transaction import FinancialTransaction
+from app.models.report import Report
 
 def seed_all():
     db = SessionLocal()
     try:
         print("Clearing existing data...")
         # Clean existing records in reverse dependency order
+        db.query(Report).delete()
         db.query(FinancialTransaction).delete()
         db.query(Weapon).delete()
         db.query(Vehicle).delete()
@@ -40,6 +42,7 @@ def seed_all():
         db.query(PoliceStation).delete()
         db.query(District).delete()
         db.commit()
+
 
         print("Seeding Districts (10)...")
         districts = []
@@ -269,7 +272,30 @@ def seed_all():
             transactions.append(t)
         db.commit()
 
+        print("Seeding Intelligence Reports (10)...")
+        reports_seeded = []
+        analysts = [u for u in users if u.role == UserRole.ANALYST.value]
+        if not analysts:
+            analysts = users
+            
+        classifications = ["Public", "Internal Only", "Confidential", "Secret"]
+        statuses = ["Draft", "Pending Review", "Approved"]
+        
+        for i in range(1, 11):
+            author = analysts[i % len(analysts)]
+            rep = Report(
+                title=f"Syndicate Crime Analysis Report #{i}",
+                description=f"Detailed analytical intelligence assessment regarding organized network activity and geographical patterns, authored by Analyst {author.full_name}.",
+                author_id=author.user_id,
+                classification=classifications[i % len(classifications)],
+                status=statuses[i % len(statuses)]
+            )
+            db.add(rep)
+            reports_seeded.append(rep)
+        db.commit()
+
         print("Successfully seeded all tables!")
+
     except Exception as e:
         db.rollback()
         print(f"Error seeding database: {e}")

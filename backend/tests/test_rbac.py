@@ -109,9 +109,22 @@ def test_report_approval_rbac(client):
     officer_token = get_token(client, "supervisor_test@rakshak.gov", "supervisorpassword")
     analyst_token = get_token(client, "analyst_test@rakshak.gov", "analystpassword")
     
+    # Analyst creates a report first
+    response = client.post(
+        "/api/reports/",
+        json={
+            "title": "Delhi Gang Investigation Analysis",
+            "description": "Geospatial mapping report.",
+            "classification": "Secret"
+        },
+        headers={"Authorization": f"Bearer {analyst_token}"}
+    )
+    assert response.status_code == 201
+    report_id = response.json()["report_id"]
+
     # Officer approves a report (Allowed)
     response = client.post(
-        "/api/analytics/reports/REP-2026-001/approve",
+        f"/api/reports/{report_id}/approve",
         headers={"Authorization": f"Bearer {officer_token}"}
     )
     assert response.status_code == 200
@@ -119,8 +132,9 @@ def test_report_approval_rbac(client):
 
     # Analyst approves a report (Forbidden)
     response = client.post(
-        "/api/analytics/reports/REP-2026-001/approve",
+        f"/api/reports/{report_id}/approve",
         headers={"Authorization": f"Bearer {analyst_token}"}
     )
     assert response.status_code == 403
+
 

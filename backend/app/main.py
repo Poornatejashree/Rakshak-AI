@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.config import settings
 from app.database import SessionLocal
-from app.routers import auth, analytics, users
+from app.routers import auth, users, firs, crime, victims, suspects, dashboard, reports
 from app.models.user import User, UserRole
 from app.core.security import get_password_hash
 from app.core.logging import setup_logging, logger
@@ -81,7 +81,17 @@ def on_startup():
 # Include routers
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
 app.include_router(users.router, prefix="/api/users", tags=["Users"])
-app.include_router(analytics.router, prefix="/api/analytics", tags=["Analytics"])
+app.include_router(firs.router, prefix="/api/firs", tags=["FIR Cases"])
+app.include_router(crime.router, prefix="/api/crime", tags=["Crime Categories & Locations"])
+app.include_router(victims.router, prefix="/api/victims", tags=["Victims"])
+app.include_router(suspects.router, prefix="/api/suspects", tags=["Suspects"])
+app.include_router(dashboard.router, prefix="/api/dashboard", tags=["Dashboard Analytics"])
+app.include_router(reports.router, prefix="/api/reports", tags=["Intelligence Reports"])
+
+# Backward compatibility routes for analytics frontend prefix
+app.include_router(dashboard.router, prefix="/api/analytics", include_in_schema=False)
+app.include_router(reports.router, prefix="/api/analytics/reports", include_in_schema=False)
+
 
 @app.get("/")
 def read_root():

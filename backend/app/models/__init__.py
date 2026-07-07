@@ -12,4 +12,6 @@ from app.models.investigation import Investigation
 from app.models.vehicle import Vehicle
 from app.models.weapon import Weapon
 from app.models.financial_transaction import FinancialTransaction
+from app.models.report import Report
+
 
