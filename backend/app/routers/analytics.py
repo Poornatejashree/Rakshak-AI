@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 from typing import List, Dict, Any
 from app.core.dependencies import get_current_user, RoleChecker
-from app.models.user import User
+from app.models.user import User, UserRole
 
 router = APIRouter()
 
@@ -47,7 +47,7 @@ def get_crime_types(current_user: User = Depends(get_current_user)):
 
 @router.get("/crime-trends")
 def get_crime_trends(
-    period: str = Query("monthly", regex="^(weekly|monthly|yearly)$"),
+    period: str = Query("monthly", pattern="^(weekly|monthly|yearly)$"),
     current_user: User = Depends(get_current_user)
 ):
     """Provides incident count over time for area and line charts."""
@@ -89,20 +89,48 @@ def get_criminal_network(current_user: User = Depends(get_current_user)):
     """Provides nodes and edges format ready for Cytoscape.js visualization."""
     return {
         "nodes": [
-            {"data": {"id": "n1", "label": "Karan Malhotra (Kingpin)", "role": "Syndicate Leader", "status": "Active", "val": 35}},
-            {"data": {"id": "n2", "label": "Vikram Singh (Underboss)", "role": "Enforcer", "status": "Active", "val": 25}},
-            {"data": {"id": "n3", "label": "Rajesh Gupta (Financier)", "role": "Money Launderer", "status": "Surveillance", "val": 28}},
-            {"data": {"id": "n4", "label": "Amit Paul (Courier)", "role": "Logistics", "status": "Custody", "val": 15}},
-            {"data": {"id": "n5", "label": "Sanjay Dutt (Smuggler)", "role": "Supplier", "status": "Active", "val": 20}},
-            {"data": {"id": "n6", "label": "Rahul Dev (Cyber Asset)", "role": "Hacker", "status": "Surveillance", "val": 18}}
+            # Suspects
+            {"data": {"id": "n1", "label": "Karan Malhotra (Kingpin)", "type": "Suspect", "role": "Syndicate Leader", "status": "Active", "val": 35}},
+            {"data": {"id": "n2", "label": "Vikram Singh (Underboss)", "type": "Suspect", "role": "Enforcer", "status": "Active", "val": 25}},
+            {"data": {"id": "n3", "label": "Rajesh Gupta (Financier)", "type": "Suspect", "role": "Money Launderer", "status": "Surveillance", "val": 28}},
+            {"data": {"id": "n4", "label": "Amit Paul (Courier)", "type": "Suspect", "role": "Logistics", "status": "Custody", "val": 15}},
+            # Victims
+            {"data": {"id": "v1", "label": "Priya Sharma", "type": "Victim", "role": "Fraud Victim", "status": "Custody", "val": 12}},
+            {"data": {"id": "v2", "label": "Aditya Sen", "type": "Victim", "role": "Assault Victim", "status": "Active", "val": 12}},
+            # Vehicles
+            {"data": {"id": "veh1", "label": "White Innova (KA-01-MJ-9988)", "type": "Vehicle", "role": "Getaway Car", "status": "Surveillance", "val": 18}},
+            {"data": {"id": "veh2", "label": "Black Pulsar (KA-51-AB-1234)", "type": "Vehicle", "role": "Scouting Bike", "status": "Active", "val": 15}},
+            # Phone Numbers
+            {"data": {"id": "p1", "label": "+91 98860 12345", "type": "Phone", "role": "Burner Phone", "status": "Active", "val": 16}},
+            {"data": {"id": "p2", "label": "+91 94480 67890", "type": "Phone", "role": "Secured Line", "status": "Surveillance", "val": 16}},
+            # Bank Accounts
+            {"data": {"id": "bank1", "label": "HDFC ...4567", "type": "BankAccount", "role": "Shell Account", "status": "Surveillance", "val": 22}},
+            {"data": {"id": "bank2", "label": "SBI ...8890", "type": "BankAccount", "role": "Laundering Hub", "status": "Active", "val": 22}},
+            # Crime Incidents
+            {"data": {"id": "inc1", "label": "Robbery (INC-002)", "type": "Incident", "role": "Jewelry Robbery", "status": "Active", "val": 26}},
+            {"data": {"id": "inc2", "label": "Cyber Fraud (INC-015)", "type": "Incident", "role": "Phishing Campaign", "status": "Active", "val": 24}}
         ],
         "edges": [
+            # Command / Association
             {"data": {"id": "e1", "source": "n1", "target": "n2", "type": "Command", "weight": 5}},
-            {"data": {"id": "e2", "source": "n1", "target": "n3", "type": "Financial", "weight": 4}},
-            {"data": {"id": "e3", "source": "n2", "target": "n4", "type": "Logistics", "weight": 3}},
-            {"data": {"id": "e4", "source": "n3", "target": "n5", "type": "Financial", "weight": 2}},
-            {"data": {"id": "e5", "source": "n5", "target": "n1", "type": "Supply Chain", "weight": 4}},
-            {"data": {"id": "e6", "source": "n6", "target": "n3", "type": "Cyber Laundering", "weight": 3}}
+            {"data": {"id": "e2", "source": "n2", "target": "n4", "type": "Association", "weight": 3}},
+            # Financial
+            {"data": {"id": "e3", "source": "n1", "target": "bank1", "type": "Financial", "weight": 4}},
+            {"data": {"id": "e4", "source": "bank1", "target": "bank2", "type": "Financial", "weight": 3}},
+            {"data": {"id": "e5", "source": "n3", "target": "bank2", "type": "Financial", "weight": 5}},
+            # Communication
+            {"data": {"id": "e6", "source": "n1", "target": "p1", "type": "Communication", "weight": 2}},
+            {"data": {"id": "e7", "source": "p1", "target": "p2", "type": "Communication", "weight": 4}},
+            {"data": {"id": "e8", "source": "n2", "target": "p2", "type": "Communication", "weight": 2}},
+            # Ownership
+            {"data": {"id": "e9", "source": "n2", "target": "veh1", "type": "Ownership", "weight": 3}},
+            {"data": {"id": "e10", "source": "n4", "target": "veh2", "type": "Ownership", "weight": 2}},
+            # Involvement
+            {"data": {"id": "e11", "source": "n2", "target": "inc1", "type": "Involvement", "weight": 4}},
+            {"data": {"id": "e12", "source": "n4", "target": "inc1", "type": "Involvement", "weight": 3}},
+            {"data": {"id": "e13", "source": "v2", "target": "inc1", "type": "Involvement", "weight": 2}},
+            {"data": {"id": "e14", "source": "n3", "target": "inc2", "type": "Involvement", "weight": 4}},
+            {"data": {"id": "e15", "source": "v1", "target": "inc2", "type": "Involvement", "weight": 2}}
         ]
     }
 
@@ -112,10 +140,10 @@ def get_crime_predictions(current_user: User = Depends(get_current_user)):
     return {
         "overallModelConfidence": 89.2,
         "sectors": [
-            {"sector": "Sector 4 (Central)", "currentRisk": "High", "predictedTrend": "Increasing (+12%)", "leadingCrime": "Assault", "aiScore": 87.5},
-            {"sector": "Sector 9 (East)", "currentRisk": "Critical", "predictedTrend": "Stable", "leadingCrime": "Narcotics", "aiScore": 92.1},
-            {"sector": "Sector 12 (North)", "currentRisk": "Medium", "predictedTrend": "Decreasing (-5%)", "leadingCrime": "Burglary", "aiScore": 54.3},
-            {"sector": "Sector 2 (South)", "currentRisk": "Low", "predictedTrend": "Increasing (+20%)", "leadingCrime": "Cybercrime", "aiScore": 38.9}
+            {"sector": "Sector 4 (Central)", "currentRisk": "High", "predictedTrend": "Increasing (+12%)", "leadingCrime": "Assault", "aiScore": 87.5, "incidentsCount": 145},
+            {"sector": "Sector 9 (East)", "currentRisk": "Critical", "predictedTrend": "Stable", "leadingCrime": "Narcotics", "aiScore": 92.1, "incidentsCount": 210},
+            {"sector": "Sector 12 (North)", "currentRisk": "Medium", "predictedTrend": "Decreasing (-5%)", "leadingCrime": "Burglary", "aiScore": 54.3, "incidentsCount": 88},
+            {"sector": "Sector 2 (South)", "currentRisk": "Low", "predictedTrend": "Increasing (+20%)", "leadingCrime": "Cybercrime", "aiScore": 38.9, "incidentsCount": 42}
         ],
         "forecastTimeSeries": [
             {"month": "Jul (Act)", "incidents": 180},
@@ -123,8 +151,26 @@ def get_crime_predictions(current_user: User = Depends(get_current_user)):
             {"month": "Sep (Pred)", "incidents": 210, "lowBound": 190, "highBound": 230},
             {"month": "Oct (Pred)", "incidents": 185, "lowBound": 160, "highBound": 210},
             {"month": "Nov (Pred)", "incidents": 170, "lowBound": 142, "highBound": 198}
+        ],
+        "explainableAI": [
+            {"feature": "Historical Density", "impact": 45, "direction": "positive", "description": "High baseline of previous incidents in this sector"},
+            {"feature": "Alcohol Shop Proximity", "impact": 18, "direction": "positive", "description": "Density of commercial licenses operating past 11 PM"},
+            {"feature": "Weekend Seasonality", "impact": 12, "direction": "positive", "description": "Increased demographic velocity and leisure foot traffic"},
+            {"feature": "Patrol Coverage", "impact": -15, "direction": "negative", "description": "Mitigating influence of active beat patrols"},
+            {"feature": "CCTV Grid Density", "impact": -10, "direction": "negative", "description": "Mitigating influence of AI camera surveillance mesh"}
+        ],
+        "alerts": [
+            {"id": "a1", "severity": "High", "message": "Assault risk surge projected for next Friday evening in Sector 4 (Central)", "crimeType": "Assault", "confidence": 91.2},
+            {"id": "a2", "severity": "Medium", "message": "Spike in burglary projected near Sector 12 warehousing hubs", "crimeType": "Burglary", "confidence": 76.5},
+            {"id": "a3", "severity": "Critical", "message": "Cyber phishing campaigns trending upwards targeting elderly citizens", "crimeType": "Cybercrime", "confidence": 94.0}
+        ],
+        "modelMetrics": [
+            {"model": "Bi-LSTM Sequence", "metric": "Accuracy", "value": "89.2%", "status": "Optimized"},
+            {"model": "XGBoost Classifier", "metric": "F1-Score", "value": "0.87", "status": "Stable"},
+            {"model": "Prophet Seasonality", "metric": "MAP Error", "value": "6.4%", "status": "Nominal"}
         ]
     }
+
 
 @router.get("/reports")
 def get_reports(
@@ -145,7 +191,8 @@ def get_reports(
 @router.post("/reports/{report_id}/approve")
 def approve_report(
     report_id: str,
-    current_user: User = Depends(RoleChecker(["Supervisor", "Admin"]))
+    current_user: User = Depends(RoleChecker([UserRole.OFFICER, UserRole.ADMIN]))
 ):
-    """Only supervisor and admin can approve reports."""
-    return {"message": f"Report {report_id} has been approved successfully by {current_user.username}."}
+    """Only officer and admin can approve reports."""
+    return {"message": f"Report {report_id} has been approved successfully by {current_user.full_name}."}
+

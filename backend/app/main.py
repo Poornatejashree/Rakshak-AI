@@ -1,12 +1,26 @@
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from app.database import engine, Base, SessionLocal
-from app.routers import auth, analytics
-from app.models.user import User
-from app.core.security import get_password_hash
+from sqlalchemy.exc import IntegrityError
 
-# Create tables
-Base.metadata.create_all(bind=engine)
+from app.config import settings
+from app.database import SessionLocal
+from app.routers import auth, analytics, users
+from app.models.user import User, UserRole
+from app.core.security import get_password_hash
+from app.core.logging import setup_logging, logger
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from app.core.errors import (
+    APIException,
+    api_exception_handler,
+    validation_exception_handler,
+    sqlalchemy_integrity_handler,
+    unhandled_exception_handler,
+    http_exception_handler,
+)
+
+# Setup logging before FastAPI application initialization
+setup_logging(log_level=settings.LOG_LEVEL)
 
 app = FastAPI(
     title="Rakshak AI - Crime Analytics & Visualization Platform API",
@@ -23,15 +37,23 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Register Custom Exception Handlers
+app.add_exception_handler(APIException, api_exception_handler)
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(IntegrityError, sqlalchemy_integrity_handler)
+app.add_exception_handler(Exception, unhandled_exception_handler)
+app.add_exception_handler(StarletteHTTPException, http_exception_handler)
+
+
 # Seed default users if they don't exist
 def seed_database():
     db = SessionLocal()
     try:
         default_users = [
-            {"username": "admin", "email": "admin@rakshak.gov", "password": "admin123", "role": "Admin"},
-            {"username": "investigator", "email": "investigator@rakshak.gov", "password": "investigator123", "role": "Investigator"},
-            {"username": "analyst", "email": "analyst@rakshak.gov", "password": "analyst123", "role": "Analyst"},
-            {"username": "supervisor", "email": "supervisor@rakshak.gov", "password": "supervisor123", "role": "Supervisor"},
+            {"username": "admin", "email": "admin@rakshak.gov", "password": "admin123", "role": UserRole.ADMIN.value},
+            {"username": "investigator", "email": "investigator@rakshak.gov", "password": "investigator123", "role": UserRole.INVESTIGATOR.value},
+            {"username": "analyst", "email": "analyst@rakshak.gov", "password": "analyst123", "role": UserRole.ANALYST.value},
+            {"username": "supervisor", "email": "supervisor@rakshak.gov", "password": "supervisor123", "role": UserRole.SUPERVISOR.value},
         ]
         
         for user_data in default_users:
@@ -46,15 +68,19 @@ def seed_database():
                 )
                 db.add(user)
         db.commit()
+        logger.info("Database seeding checked and completed successfully.")
     except Exception as e:
-        print(f"Error seeding database: {e}")
+        logger.warning(f"Could not seed database (this is expected if tables are not migrated yet): {e}")
     finally:
         db.close()
 
-seed_database()
+@app.on_event("startup")
+def on_startup():
+    seed_database()
 
 # Include routers
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
+app.include_router(users.router, prefix="/api/users", tags=["Users"])
 app.include_router(analytics.router, prefix="/api/analytics", tags=["Analytics"])
 
 @app.get("/")
@@ -64,3 +90,4 @@ def read_root():
         "service": "Rakshak AI API Platform",
         "documentation": "/docs"
     }
+
