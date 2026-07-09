@@ -36,6 +36,7 @@ def create_fir(
     db.add(new_fir)
     db.commit()
     db.refresh(new_fir)
+    trigger_alert_check_and_broadcast(db, new_fir)
     return new_fir
 
 @router.get("/", response_model=List[FIRResponse])
@@ -116,6 +117,7 @@ def update_fir(
 
     db.commit()
     db.refresh(fir)
+    trigger_alert_check_and_broadcast(db, fir)
     return fir
 
 @router.delete("/{fir_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -131,4 +133,48 @@ def delete_fir(
 
     fir.is_active = False
     db.commit()
+    trigger_alert_check_and_broadcast(db, fir)
     return None
+
+def trigger_alert_check_and_broadcast(db: Session, new_fir):
+    from datetime import datetime
+    import asyncio
+    import json
+    from app.analytics.notifications import run_notification_checks
+    from app.routers.dashboard import manager
+    
+    # 1. Run notification checks
+    try:
+        new_alerts = run_notification_checks(db)
+    except Exception as e:
+        new_alerts = []
+        
+    # 2. Broadcast updates if connection manager has active sockets
+    try:
+        loop = asyncio.get_event_loop()
+    except RuntimeError:
+        loop = None
+        
+    if loop and loop.is_running():
+        # Broadcast the case mutation as a toast notification
+        case_toast = {
+            "id": f"NOTIF-DS-FIR-{new_fir.fir_id}-{int(datetime.utcnow().timestamp())}",
+            "type": "New Case Activity",
+            "title": f"Case {new_fir.fir_number} Logged",
+            "message": f"Incidence case details updated/registered for '{new_fir.title}' (Priority: {new_fir.priority}).",
+            "severity": "high" if new_fir.priority in ["Critical", "High"] else "medium",
+            "timestamp": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")
+        }
+        loop.create_task(manager.broadcast(json.dumps(case_toast)))
+        
+        for alert in new_alerts:
+            alert_dict = {
+                "id": f"NOTIF-DS-{alert.id}",
+                "type": alert.type,
+                "title": alert.title,
+                "message": alert.message,
+                "severity": alert.severity,
+                "timestamp": alert.timestamp.strftime("%Y-%m-%dT%H:%M:%S")
+            }
+            loop.create_task(manager.broadcast(json.dumps(alert_dict)))
+

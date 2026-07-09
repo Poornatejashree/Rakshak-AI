@@ -9,4 +9,6 @@ from app.schemas.victim import VictimCreate, VictimUpdate, VictimResponse
 from app.schemas.suspect import SuspectCreate, SuspectUpdate, SuspectResponse
 from app.schemas.report import ReportCreate, ReportUpdate, ReportResponse
 from app.schemas.dashboard import DashboardStatsResponse, CrimeCategoryStats, CrimeTrendItem, HotspotItem
+from app.schemas.alert import AlertBase, AlertCreate, AlertUpdate, AlertResponse
+
 

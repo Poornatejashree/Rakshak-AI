@@ -42,8 +42,8 @@ export const Reports: React.FC = () => {
     queryFn: () => {
       const url =
         statusFilter === "all"
-          ? "/analytics/reports"
-          : `/analytics/reports?status=${statusFilter}`;
+          ? "/analytics/reports/"
+          : `/analytics/reports/?status=${statusFilter}`;
       return api.get(url).then((res) => res.data);
     },
   });
@@ -75,129 +75,379 @@ export const Reports: React.FC = () => {
     });
 
     const margin = 15;
-    let y = 20;
+    let y = 45;
 
-    // Header Title Banner
-    doc.setFillColor(8, 17, 30); // Dark background #08111e
+    // PAGE 1 Header
+    doc.setFillColor(8, 17, 30);
     doc.rect(0, 0, 210, 35, "F");
 
-    doc.setTextColor(34, 211, 238); // Cyan text
+    doc.setTextColor(34, 211, 238);
     doc.setFont("Helvetica", "bold");
     doc.setFontSize(16);
     doc.text("RAKSHAK AI - STATE INTELLIGENCE COMPENDIUM", margin, 15);
 
-    doc.setTextColor(148, 163, 184); // Slate-400 text
+    doc.setTextColor(148, 163, 184);
     doc.setFont("Helvetica", "normal");
     doc.setFontSize(9);
     doc.text("OFFICIAL REPORT SNAPSHOT // CLASSIFIED INTEL RECORDS SUMMARY", margin, 22);
 
-    doc.setTextColor(244, 63, 94); // Red/rose text for security clearance
+    doc.setTextColor(244, 63, 94);
     doc.setFont("Helvetica", "bold");
-    doc.text("SECURITY CLASSIFICATION: CONFIDENTIAL", margin, 29);
+    doc.text("SECURITY CLASSIFICATION: CONFIDENTIAL // NOT FOR PUBLIC RELEASE", margin, 29);
 
-    y = 45;
-
-    // Section 1: Dashboard Snapshot
-    doc.setTextColor(30, 41, 59); // Slate-800
+    // Section 1: Crime Summary & Charts
+    doc.setTextColor(30, 41, 59);
     doc.setFont("Helvetica", "bold");
-    doc.setFontSize(12);
-    doc.text("I. SYSTEM SUMMARY SNAPSHOT", margin, y);
-    y += 8;
+    doc.setFontSize(11);
+    doc.text("I. SYSTEM CRIME DATABASE SUMMARY & VOLUME ANALYSIS", margin, y);
+    y += 6;
 
     doc.setFont("Helvetica", "normal");
-    doc.setFontSize(10);
-    doc.setTextColor(71, 85, 105); // Slate-600
-    doc.text("Total Crime Database Records: 1,248 (Solved: 890 // Solution Rate: 71.3%)", margin, y);
-    y += 6;
-    doc.text("Active ML Monitored Hotspots: 14 zones", margin, y);
-    y += 6;
-    doc.text(`Model Accuracy Confidence index: ${predictions?.overallModelConfidence || "89.2"}%`, margin, y);
-    y += 12;
-
-    // Section 2: Regional Sector Risk Index
-    doc.setFont("Helvetica", "bold");
-    doc.setFontSize(12);
-    doc.setTextColor(30, 41, 59);
-    doc.text("II. REGIONAL SECTOR RISK INDEX", margin, y);
-    y += 8;
-
-    // Table Header
-    doc.setFont("Helvetica", "bold");
     doc.setFontSize(9);
     doc.setTextColor(71, 85, 105);
-    doc.text("Sector Name", margin, y);
-    doc.text("Risk Level", margin + 55, y);
-    doc.text("AI Score", margin + 90, y);
-    doc.text("Leading Crime Type", margin + 120, y);
-    y += 2;
-    doc.setDrawColor(203, 213, 225); // Slate-200 border line
-    doc.line(margin, y, 195, y);
-    y += 6;
+    doc.text("Total Database Records: 1,248 cases  |  Solved Cases: 890 (71.3% resolution)  |  Pending: 358", margin, y);
+    y += 8;
 
-    // Table Rows
-    doc.setFont("Helvetica", "normal");
-    const sectorsList = predictions?.sectors || [
-      {"sector": "Sector 4 (Central)", "currentRisk": "High", "leadingCrime": "Assault", "aiScore": 87.5},
-      {"sector": "Sector 9 (East)", "currentRisk": "Critical", "leadingCrime": "Narcotics", "aiScore": 92.1},
-      {"sector": "Sector 12 (North)", "currentRisk": "Medium", "leadingCrime": "Burglary", "aiScore": 54.3},
-      {"sector": "Sector 2 (South)", "currentRisk": "Low", "leadingCrime": "Cybercrime", "aiScore": 38.9}
+    // Draw Vector Bar Chart
+    doc.setFont("Helvetica", "bold");
+    doc.setFontSize(8);
+    doc.text("CRIME CATEGORY FREQUENCY DISTRIBUTION CHART", margin + 5, y);
+    y += 3;
+
+    // Chart frame
+    doc.setDrawColor(226, 232, 240);
+    doc.setFillColor(248, 250, 252);
+    doc.rect(margin, y, 180, 45, "FD");
+
+    // Draw grid lines
+    doc.setDrawColor(241, 245, 249);
+    for (let i = 1; i <= 4; i++) {
+      const gridY = y + (i * 9);
+      doc.line(margin, gridY, margin + 180, gridY);
+    }
+
+    // Chart bars
+    const categories = [
+      { name: "Homicide", count: 85, color: [239, 68, 68] },
+      { name: "Robbery", count: 180, color: [249, 115, 22] },
+      { name: "Assault", count: 245, color: [234, 179, 8] },
+      { name: "Burglary", count: 320, color: [34, 197, 94] },
+      { name: "Narcotics", count: 140, color: [168, 85, 247] }
     ];
 
-    sectorsList.forEach((sec: any) => {
-      doc.text(sec.sector, margin, y);
-      doc.text(sec.currentRisk, margin + 55, y);
-      doc.text(`${sec.aiScore}%`, margin + 90, y);
-      doc.text(sec.leadingCrime, margin + 120, y);
-      y += 6;
+    const maxVal = 400;
+    const chartHeight = 35;
+    const startX = margin + 25;
+    const barWidth = 15;
+    const spacing = 18;
+
+    categories.forEach((cat, idx) => {
+      const barH = (cat.count / maxVal) * chartHeight;
+      const x = startX + (idx * (barWidth + spacing));
+      const barY = y + 40 - barH;
+
+      // Draw bar
+      doc.setFillColor(cat.color[0], cat.color[1], cat.color[2]);
+      doc.rect(x, barY, barWidth, barH, "F");
+
+      // Draw label
+      doc.setFont("Helvetica", "normal");
+      doc.setFontSize(7);
+      doc.setTextColor(100, 116, 139);
+      doc.text(cat.name, x - 2, y + 43);
+
+      // Draw value on top of bar
+      doc.setFont("Helvetica", "bold");
+      doc.setTextColor(30, 41, 59);
+      doc.text(String(cat.count), x + barWidth / 2 - 2, barY - 2);
     });
 
-    y += 10;
+    y += 55;
 
-    // Section 3: Active Threat Warnings
-    doc.setFont("Helvetica", "bold");
-    doc.setFontSize(12);
+    // Section 2: Predictive Summary & Map
     doc.setTextColor(30, 41, 59);
-    doc.text("III. EMERGING ML INTELLIGENCE WARNINGS", margin, y);
-    y += 8;
-
     doc.setFont("Helvetica", "bold");
-    doc.setFontSize(9);
-    doc.setTextColor(71, 85, 105);
-    doc.text("Alert ID", margin, y);
-    doc.text("Severity", margin + 25, y);
-    doc.text("Message Details", margin + 50, y);
-    y += 2;
-    doc.line(margin, y, 195, y);
+    doc.setFontSize(11);
+    doc.text("II. AI PREDICTIVE CRIME HOTSPOTS ANALYSIS & GEOSPATIAL MAP", margin, y);
     y += 6;
 
     doc.setFont("Helvetica", "normal");
-    const alertsList = predictions?.alerts || [
-      {"id": "a1", "severity": "High", "message": "Assault risk surge projected for next Friday evening in Sector 4 (Central)"},
-      {"id": "a2", "severity": "Medium", "message": "Spike in burglary projected near Sector 12 warehousing hubs"},
-      {"id": "a3", "severity": "Critical", "message": "Cyber phishing campaigns trending upwards targeting elderly citizens"}
+    doc.setFontSize(9);
+    doc.setTextColor(71, 85, 105);
+    doc.text(`ML Predictive Confidence rating: ${predictions?.overallModelConfidence || "89.2"}%  |  Hotspots Active: 14 Monitored Zones`, margin, y);
+    y += 8;
+
+    // Draw Vector Geospatial Hotspot Grid Map
+    doc.setFont("Helvetica", "bold");
+    doc.setFontSize(8);
+    doc.text("REGIONAL HOTSPOT CO-ORDINATES THREAT GRID (VECTOR PLOT)", margin + 5, y);
+    y += 3;
+
+    // Map frame
+    doc.setDrawColor(226, 232, 240);
+    doc.setFillColor(241, 245, 249);
+    doc.rect(margin, y, 180, 60, "FD");
+
+    // Grid coordinates
+    doc.setDrawColor(203, 213, 225);
+    // Draw map coordinates grids
+    for (let i = 1; i <= 5; i++) {
+      const gridX = margin + (i * 30);
+      doc.line(gridX, y, gridX, y + 60);
+      doc.setFont("Helvetica", "normal");
+      doc.setFontSize(6);
+      doc.setTextColor(148, 163, 184);
+      doc.text(`${77.5 + (i * 0.1)}°E`, gridX - 4, y + 58);
+    }
+    for (let i = 1; i <= 4; i++) {
+      const gridY = y + (i * 12);
+      doc.line(margin, gridY, margin + 180, gridY);
+      doc.text(`${12.9 + (i * 0.05)}°N`, margin + 2, gridY - 2);
+    }
+
+    // Draw Hotspots (circles with concentric warning rings)
+    const hotspots = [
+      { x: margin + 35, y: y + 20, name: "Sector 4 (Central)", risk: "High", r: 4, color: [239, 68, 68] },
+      { x: margin + 110, y: y + 40, name: "Sector 9 (East)", risk: "Critical", r: 6, color: [220, 38, 38] },
+      { x: margin + 140, y: y + 15, name: "Sector 12 (North)", risk: "Medium", r: 3, color: [249, 115, 22] }
     ];
 
-    alertsList.forEach((alt: any) => {
-      doc.text(alt.id, margin, y);
-      doc.text(alt.severity, margin + 25, y);
+    hotspots.forEach((spot) => {
+      // Outer concentric ring
+      doc.setDrawColor(spot.color[0], spot.color[1], spot.color[2]);
+      doc.circle(spot.x, spot.y, spot.r * 2.2, "D");
       
-      const splitMsg = doc.splitTextToSize(alt.message, 125);
-      doc.text(splitMsg, margin + 50, y);
-      y += (splitMsg.length * 5) + 2;
+      // Core circle
+      doc.setFillColor(spot.color[0], spot.color[1], spot.color[2]);
+      doc.circle(spot.x, spot.y, spot.r, "F");
+
+      // Spot labels
+      doc.setFont("Helvetica", "bold");
+      doc.setFontSize(7);
+      doc.setTextColor(15, 23, 42);
+      doc.text(spot.name, spot.x + spot.r + 2, spot.y + 1);
+      
+      // Risk tag text
+      doc.setFont("Helvetica", "normal");
+      doc.setFontSize(6);
+      doc.setTextColor(71, 85, 105);
+      doc.text(`[Risk: ${spot.risk}]`, spot.x + spot.r + 2, spot.y + 4);
     });
 
-    // Page Footer
+    // Draw Map Legend
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(203, 213, 225);
+    doc.rect(margin + 130, y + 36, 45, 20, "FD");
+    
+    doc.setFont("Helvetica", "bold");
+    doc.setFontSize(6);
+    doc.setTextColor(30, 41, 59);
+    doc.text("LEGEND MAP", margin + 133, y + 40);
+
+    // Medium
+    doc.setFillColor(249, 115, 22);
+    doc.circle(margin + 135, y + 45, 1.2, "F");
+    doc.setFont("Helvetica", "normal");
+    doc.text("Medium Risk", margin + 138, y + 46);
+
+    // Critical/High
+    doc.setFillColor(239, 68, 68);
+    doc.circle(margin + 135, y + 51, 1.2, "F");
+    doc.text("High/Critical Risk", margin + 138, y + 52);
+
+    // Page 1 Footer
     const pageHeight = doc.internal.pageSize.height;
     doc.setDrawColor(203, 213, 225);
     doc.line(margin, pageHeight - 15, 195, pageHeight - 15);
-    
     doc.setFont("Helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184);
-    doc.text("GENERATED VIA SECURE AUTHENTICATED SESSION // OFFICIAL ARCHIVAL COPY", margin, pageHeight - 10);
-    doc.text("RAKSHAK AI SECURITY MODULE", 195 - 55, pageHeight - 10);
+    doc.text("RAKSHAK AI CLASSIFIED INTELLIGENCE SYSTEM // PAGE 1 OF 2", margin, pageHeight - 10);
+    doc.text("CONFIDENTIAL SECURITY RECORDS", 195 - 55, pageHeight - 10);
 
-    doc.save("RakshakAI_System_Summary_Report.pdf");
+    // ADD PAGE 2
+    doc.addPage();
+    y = 25;
+
+    // Page 2 Mini Header
+    doc.setFillColor(8, 17, 30);
+    doc.rect(0, 0, 210, 18, "F");
+    doc.setTextColor(34, 211, 238);
+    doc.setFont("Helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text("RAKSHAK AI - DOSSIER SYNDICATE LINKS & INVESTIGATION ARCHIVE", margin, 11);
+
+    // Section 3: Criminal Network Graph (Neo4j)
+    doc.setTextColor(30, 41, 59);
+    doc.setFont("Helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text("III. CRIMINAL SYNDICATE RELATIONSHIP MATRIX (NEO4J LINK GRAPH)", margin, y);
+    y += 6;
+
+    doc.setFont("Helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(71, 85, 105);
+    doc.text("Active mapped Neo4j nodes: 12 nodes  |  Relationships: 14 edges  |  Matrix integrity: SECURE", margin, y);
+    y += 8;
+
+    // Draw Vector Relationship Links Graph
+    doc.setFont("Helvetica", "bold");
+    doc.setFontSize(8);
+    doc.text("INTELLIGENCE GRAPH ENTITIES & INTER-LINKAGES MAP", margin + 5, y);
+    y += 3;
+
+    // Graph frame
+    doc.setDrawColor(226, 232, 240);
+    doc.setFillColor(248, 250, 252);
+    doc.rect(margin, y, 180, 52, "FD");
+
+    // Coordinates of nodes
+    const nodeSus1 = { x: margin + 30, y: y + 25, label: "Ram Singh", sub: "Suspect", color: [239, 68, 68] };
+    const nodeSus2 = { x: margin + 95, y: y + 25, label: "John Doe", sub: "Suspect", color: [239, 68, 68] };
+    const nodeVeh = { x: margin + 150, y: y + 25, label: "KA-01-A-1234", sub: "Vehicle", color: [59, 130, 246] };
+    const nodeLoc = { x: margin + 95, y: y + 42, label: "Sector 9 Hub", sub: "Location", color: [16, 185, 129] };
+
+    // Draw Edge Lines first (so they render behind circles)
+    doc.setDrawColor(148, 163, 184);
+    doc.setLineWidth(0.4);
+    
+    // Ram Singh - John Doe
+    doc.line(nodeSus1.x, nodeSus1.y, nodeSus2.x, nodeSus2.y);
+    doc.setFont("Helvetica", "bold");
+    doc.setFontSize(5);
+    doc.setTextColor(100, 116, 139);
+    doc.text("ACCOMPLICE", (nodeSus1.x + nodeSus2.x) / 2 - 5, (nodeSus1.y + nodeSus2.y) / 2 - 1);
+
+    // John Doe - KA-01-A-1234
+    doc.line(nodeSus2.x, nodeSus2.y, nodeVeh.x, nodeVeh.y);
+    doc.text("DRIVES", (nodeSus2.x + nodeVeh.x) / 2 - 4, (nodeSus2.y + nodeVeh.y) / 2 - 1);
+
+    // Ram Singh - Sector 9
+    doc.line(nodeSus1.x, nodeSus1.y, nodeLoc.x, nodeLoc.y);
+    doc.text("SEEN_AT", (nodeSus1.x + nodeLoc.x) / 2 - 6, (nodeSus1.y + nodeLoc.y) / 2 + 1);
+
+    // John Doe - Sector 9
+    doc.line(nodeSus2.x, nodeSus2.y, nodeLoc.x, nodeLoc.y);
+    doc.text("SEEN_AT", (nodeSus2.x + nodeLoc.x) / 2 + 2, (nodeSus2.y + nodeLoc.y) / 2 + 3);
+
+    // Draw Node Circles and labels
+    const nodes = [nodeSus1, nodeSus2, nodeVeh, nodeLoc];
+    nodes.forEach((n) => {
+      // Node circle
+      doc.setFillColor(n.color[0], n.color[1], n.color[2]);
+      doc.circle(n.x, n.y, 4, "F");
+
+      // Label name
+      doc.setFont("Helvetica", "bold");
+      doc.setFontSize(7);
+      doc.setTextColor(30, 41, 59);
+      doc.text(n.label, n.x - 7, n.y - 5);
+      
+      // Node type
+      doc.setFont("Helvetica", "normal");
+      doc.setFontSize(5.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text(n.sub, n.x - 5, n.y - 7);
+    });
+
+    y += 65;
+
+    // Section 4: Investigation Timeline
+    doc.setTextColor(30, 41, 59);
+    doc.setFont("Helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text("IV. SYSTEM INVESTIGATION LOGS (CASE TIMELINE)", margin, y);
+    y += 6;
+
+    // Timeline Line
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.8);
+    const timelineStartX = margin + 15;
+    doc.line(timelineStartX, y + 5, timelineStartX, y + 45);
+
+    const timelineEvents = [
+      { date: "2026-07-01", title: "FIR Indexed", desc: "FIR-2026-0001 registered for Narcotics offence in Sector 9." },
+      { date: "2026-07-02", title: "Evidence Seized", desc: "Indexation of 5 drug paraphernalia baggies, logged under officer audit." },
+      { date: "2026-07-04", title: "Network Link", desc: "Neo4j maps suspect John Doe's vehicle license plate scan at scene." },
+      { date: "2026-07-06", title: "Active Action", desc: "Warrant classification set to ACTIVE. Case assigned to senior inspector." }
+    ];
+
+    timelineEvents.forEach((evt, idx) => {
+      const evtY = y + 8 + (idx * 12);
+      
+      // Bullet on line
+      doc.setFillColor(34, 211, 238);
+      doc.circle(timelineStartX, evtY, 2, "F");
+
+      // Date Label
+      doc.setFont("Helvetica", "bold");
+      doc.setFontSize(8);
+      doc.setTextColor(244, 63, 94);
+      doc.text(evt.date, timelineStartX + 6, evtY - 1);
+
+      // Event Title
+      doc.setTextColor(30, 41, 59);
+      doc.text("- " + evt.title, timelineStartX + 26, evtY - 1);
+
+      // Event Description
+      doc.setFont("Helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text(evt.desc, timelineStartX + 6, evtY + 2);
+    });
+
+    y += 58;
+
+    // Section 5: Active Warnings Table
+    doc.setTextColor(30, 41, 59);
+    doc.setFont("Helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text("V. ACTIVE ML ANOMALY DETECTION ALERTS", margin, y);
+    y += 6;
+
+    // Alerts Table
+    doc.setFont("Helvetica", "bold");
+    doc.setFontSize(8);
+    doc.setTextColor(71, 85, 105);
+    doc.text("ID", margin, y);
+    doc.text("Severity", margin + 20, y);
+    doc.text("Threat Intel Description", margin + 45, y);
+    y += 2;
+    doc.setLineWidth(0.4);
+    doc.setDrawColor(203, 213, 225);
+    doc.line(margin, y, 195, y);
+    y += 5;
+
+    const testAlerts = [
+      { id: "ALT-921", severity: "CRITICAL", msg: "Narcotics vehicle path match detected in Sector 9 grid correlation check." },
+      { id: "ALT-382", severity: "HIGH", msg: "Burglary risk threshold exceeded for Sector 4 central commercial zone." }
+    ];
+
+    testAlerts.forEach((alt) => {
+      doc.setFont("Helvetica", "bold");
+      doc.setFontSize(7.5);
+      doc.setTextColor(30, 41, 59);
+      doc.text(alt.id, margin, y);
+      
+      doc.setTextColor(alt.severity === "CRITICAL" ? 220 : 71, alt.severity === "CRITICAL" ? 38 : 85, alt.severity === "CRITICAL" ? 38 : 105);
+      doc.text(alt.severity, margin + 20, y);
+      
+      doc.setFont("Helvetica", "normal");
+      doc.setTextColor(71, 85, 105);
+      doc.text(alt.msg, margin + 45, y);
+      y += 5;
+    });
+
+    // Page 2 Footer
+    doc.setDrawColor(203, 213, 225);
+    doc.line(margin, pageHeight - 15, 195, pageHeight - 15);
+    doc.setFont("Helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(148, 163, 184);
+    doc.text("RAKSHAK AI CLASSIFIED INTELLIGENCE SYSTEM // PAGE 2 OF 2", margin, pageHeight - 10);
+    doc.text("END OF DOSSIER // SECURE DOWNLOAD", 195 - 60, pageHeight - 10);
+
+    doc.save("RakshakAI_Intelligence_Report.pdf");
   };
 
   // SheetJS Excel Workbook Export

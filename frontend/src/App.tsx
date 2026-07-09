@@ -9,6 +9,7 @@ import { CriminalNetwork } from "./pages/CriminalNetwork";
 import { CrimePrediction } from "./pages/CrimePrediction";
 import { Reports } from "./pages/Reports";
 import { Settings } from "./pages/Settings";
+import { CrimeVisionChat } from "./pages/CrimeVisionChat";
 import { DashboardLayout } from "./components/layout/DashboardLayout";
 import { ProtectedRoute } from "./components/ui/ProtectedRoute";
 
@@ -29,6 +30,7 @@ const App: React.FC = () => {
             <Route path="/hotspots" element={<CrimeHotspots />} />
             <Route path="/network" element={<CriminalNetwork />} />
             <Route path="/reports" element={<Reports />} />
+            <Route path="/chat" element={<CrimeVisionChat />} />
 
             {/* Role-Specific clearance validation */}
             <Route element={<ProtectedRoute allowedRoles={["Admin", "Analyst", "Supervisor"]} />}>

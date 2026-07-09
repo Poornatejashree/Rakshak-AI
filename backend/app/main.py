@@ -5,7 +5,8 @@ from sqlalchemy.exc import IntegrityError
 
 from app.config import settings
 from app.database import SessionLocal
-from app.routers import auth, users, firs, crime, victims, suspects, dashboard, reports
+from app.routers import auth, users, firs, crime, victims, suspects, dashboard, reports, graph, chat
+
 from app.models.user import User, UserRole
 from app.core.security import get_password_hash
 from app.core.logging import setup_logging, logger
@@ -45,6 +46,8 @@ app.add_exception_handler(Exception, unhandled_exception_handler)
 app.add_exception_handler(StarletteHTTPException, http_exception_handler)
 
 
+from app.database_neo4j import neo4j_db
+
 # Seed default users if they don't exist
 def seed_database():
     db = SessionLocal()
@@ -76,7 +79,16 @@ def seed_database():
 
 @app.on_event("startup")
 def on_startup():
+    from app.database import Base, engine
+    Base.metadata.create_all(bind=engine)
     seed_database()
+    neo4j_db.connect()
+
+
+@app.on_event("shutdown")
+def on_shutdown():
+    neo4j_db.close()
+
 
 # Include routers
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
@@ -87,6 +99,9 @@ app.include_router(victims.router, prefix="/api/victims", tags=["Victims"])
 app.include_router(suspects.router, prefix="/api/suspects", tags=["Suspects"])
 app.include_router(dashboard.router, prefix="/api/dashboard", tags=["Dashboard Analytics"])
 app.include_router(reports.router, prefix="/api/reports", tags=["Intelligence Reports"])
+app.include_router(graph.router, prefix="/api/graph", tags=["Neo4j Graph Database"])
+app.include_router(chat.router, prefix="/api/chat", tags=["CrimeVision AI Chatbot"])
+
 
 # Backward compatibility routes for analytics frontend prefix
 app.include_router(dashboard.router, prefix="/api/analytics", include_in_schema=False)

@@ -32,6 +32,13 @@ interface SectorRisk {
   leadingCrime: string;
   aiScore: number;
   incidentsCount: number;
+  explanation?: {
+    evidence: string[];
+    confidence: number;
+    historical_references: string[];
+    related_crimes: string[];
+    feature_importance: Record<string, number>;
+  };
 }
 
 interface ForecastPoint {
@@ -87,30 +94,37 @@ export const CrimePrediction: React.FC = () => {
     return predictionData.sectors.find((s) => s.sector === selectedSectorName) || predictionData.sectors[0];
   }, [predictionData, selectedSectorName]);
 
-  // Adjust explainable AI coefficients dynamically by active sector for demo authenticity
+  // Adjust explainable AI coefficients dynamically by active sector using database-backed attributions
   const localXAI = useMemo(() => {
+    if (activeSector && activeSector.explanation && activeSector.explanation.feature_importance) {
+      return Object.entries(activeSector.explanation.feature_importance).map(([feature, impact]) => {
+        const isPositive = impact >= 0;
+        let description = "";
+        if (feature === "Historical Density") {
+          description = "Historical baseline frequency of incidents in this specific police jurisdiction.";
+        } else if (feature === "Alcohol Shop Proximity") {
+          description = "Density of late-night commercial and spirit-selling points of interest.";
+        } else if (feature === "Weekend Seasonality") {
+          description = "Weekend tourist influx and consumer density increase attributions.";
+        } else if (feature === "Patrol Coverage") {
+          description = "Inhibitive factor representing active route patrols and police visibility.";
+        } else if (feature === "CCTV Grid Density") {
+          description = "Deterrence value calculated from smart camera node presence.";
+        } else {
+          description = `Local predictive shift attribute weight for ${feature}.`;
+        }
+        return {
+          feature,
+          impact,
+          direction: isPositive ? "positive" : "negative" as "positive" | "negative",
+          description
+        };
+      });
+    }
+
     if (!predictionData || !predictionData.explainableAI) return [];
-    return predictionData.explainableAI.map((feat) => {
-      let multiplier = 1.0;
-      if (selectedSectorName.includes("Sector 9")) {
-        if (feat.feature === "Historical Density") multiplier = 1.35;
-        if (feat.feature === "CCTV Grid Density") multiplier = 0.45;
-      } else if (selectedSectorName.includes("Sector 4")) {
-        if (feat.feature === "Alcohol Shop Proximity") multiplier = 1.85;
-        if (feat.feature === "Weekend Seasonality") multiplier = 1.25;
-      } else if (selectedSectorName.includes("Sector 12")) {
-        if (feat.feature === "Weekend Seasonality") multiplier = 0.55;
-        if (feat.feature === "Patrol Coverage") multiplier = 1.45;
-      } else if (selectedSectorName.includes("Sector 2")) {
-        if (feat.feature === "Patrol Coverage") multiplier = 1.85;
-        if (feat.feature === "Historical Density") multiplier = 0.45;
-      }
-      return {
-        ...feat,
-        impact: Math.round(feat.impact * multiplier),
-      };
-    });
-  }, [predictionData, selectedSectorName]);
+    return predictionData.explainableAI;
+  }, [predictionData, activeSector]);
 
   if (isLoading) {
     return (
@@ -433,42 +447,111 @@ export const CrimePrediction: React.FC = () => {
               </span>
             </div>
 
-            <div className="flex-1 flex flex-col justify-between space-y-3.5">
-              {localXAI.map((feat) => {
-                const isPositive = feat.direction === "positive";
-                return (
-                  <div key={feat.feature} className="space-y-1">
-                    <div className="flex justify-between items-center text-xs font-mono">
-                      <span className="font-semibold text-slate-700 dark:text-slate-350">{feat.feature}</span>
-                      <span className={`font-bold ${isPositive ? "text-rose-400" : "text-emerald-400"}`}>
-                        {isPositive ? "+" : ""}{feat.impact}% SHAP weight
+            <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6 min-h-0">
+              {/* Left Side: SHAP Bars */}
+              <div className="flex flex-col justify-between space-y-3">
+                {localXAI.map((feat) => {
+                  const isPositive = feat.direction === "positive";
+                  return (
+                    <div key={feat.feature} className="space-y-1">
+                      <div className="flex justify-between items-center text-xs font-mono">
+                        <span className="font-semibold text-slate-700 dark:text-slate-350">{feat.feature}</span>
+                        <span className={`font-bold ${isPositive ? "text-rose-400" : "text-emerald-400"}`}>
+                          {isPositive ? "+" : ""}{feat.impact}% SHAP weight
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {/* Bar Visualizer */}
+                        <div className="flex-1 h-2 bg-slate-200 dark:bg-slate-900 rounded-full overflow-hidden relative">
+                          <div
+                            className={`absolute top-0 bottom-0 rounded-full transition-all duration-500 ${
+                              isPositive ? "right-1/2 bg-rose-500" : "left-1/2 bg-emerald-500"
+                            }`}
+                            style={{
+                              width: `${Math.abs(feat.impact)}%`,
+                              left: isPositive ? "auto" : "50%",
+                              right: isPositive ? "50%" : "auto"
+                            }}
+                          />
+                          {/* Center dividing line */}
+                          <div className="absolute top-0 bottom-0 left-1/2 w-[1px] bg-slate-450 dark:bg-slate-700" />
+                        </div>
+                      </div>
+                      
+                      <span className="text-[10px] text-slate-400 dark:text-slate-555 block leading-tight font-mono">
+                        {feat.description}
                       </span>
                     </div>
+                  );
+                })}
+              </div>
 
-                    <div className="flex items-center gap-2">
-                      {/* Bar Visualizer */}
-                      <div className="flex-1 h-2 bg-slate-200 dark:bg-slate-900 rounded-full overflow-hidden relative">
-                        <div
-                          className={`absolute top-0 bottom-0 rounded-full transition-all duration-500 ${
-                            isPositive ? "right-1/2 bg-rose-500" : "left-1/2 bg-emerald-500"
-                          }`}
-                          style={{
-                            width: `${Math.abs(feat.impact)}%`,
-                            left: isPositive ? "auto" : "50%",
-                            right: isPositive ? "50%" : "auto"
-                          }}
-                        />
-                        {/* Center dividing line */}
-                        <div className="absolute top-0 bottom-0 left-1/2 w-[1px] bg-slate-450 dark:bg-slate-700" />
+              {/* Right Side: XAI Local Explanation Dossier */}
+              <div className="p-4 bg-slate-100/50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-850/80 rounded-xl flex flex-col justify-between font-mono text-[11px] space-y-3.5">
+                {activeSector && activeSector.explanation ? (
+                  <>
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-1.5">
+                        <span className="font-bold text-[11px] text-slate-800 dark:text-cyan-400 uppercase tracking-wide flex items-center gap-1.5">
+                          <Brain className="w-3.5 h-3.5 text-cyan-400" />
+                          LOCAL XAI DOSSIER
+                        </span>
+                        <span className="text-[10px] text-emerald-400 font-bold">
+                          CONFIDENCE: {activeSector.explanation.confidence}%
+                        </span>
+                      </div>
+
+                      {/* Evidence Bullet Points */}
+                      <div className="space-y-1.5">
+                        <span className="text-[9px] text-slate-400 block uppercase tracking-wider">Predictive Evidence Ledger</span>
+                        <ul className="list-disc list-inside space-y-1 text-slate-600 dark:text-slate-350 text-[10.5px] leading-relaxed">
+                          {activeSector.explanation.evidence.map((ev, i) => (
+                            <li key={i}>{ev}</li>
+                          ))}
+                        </ul>
                       </div>
                     </div>
-                    
-                    <span className="text-[10px] text-slate-400 dark:text-slate-500 block leading-tight font-mono">
-                      {feat.description}
-                    </span>
+
+                    <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200 dark:border-slate-850/85">
+                      {/* Related Crimes Badges */}
+                      <div className="space-y-1">
+                        <span className="text-[9px] text-slate-400 block uppercase tracking-wider">Related Crime Types</span>
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {activeSector.explanation.related_crimes.map((rc, idx) => (
+                            <span
+                              key={idx}
+                              className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-200 dark:bg-slate-900 border border-slate-350 dark:border-slate-800 text-slate-700 dark:text-slate-350 uppercase"
+                            >
+                              {rc}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Historical Case Links */}
+                      <div className="space-y-1">
+                        <span className="text-[9px] text-slate-400 block uppercase tracking-wider">Historical Cases (FIR)</span>
+                        <div className="flex flex-col space-y-1 mt-1">
+                          {activeSector.explanation.historical_references.map((ref, idx) => (
+                            <a
+                              key={idx}
+                              href={`/firs?search=${ref}`}
+                              className="text-cyan-400 hover:text-cyan-300 transition hover:underline font-bold text-[10px] flex items-center gap-1"
+                            >
+                              📁 {ref}
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center text-slate-500 text-[10px] uppercase">
+                    Select a district sector quadrant on the map above to inspect prediction details.
                   </div>
-                );
-              })}
+                )}
+              </div>
             </div>
           </div>
         </div>

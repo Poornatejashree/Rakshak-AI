@@ -61,10 +61,105 @@ export const CriminalNetwork: React.FC = () => {
   const [selectedRelationshipTypes, setSelectedRelationshipTypes] = useState<string[]>([...allRelationshipTypes]);
   const [selectedNode, setSelectedNode] = useState<any>(null);
 
+  // Cypher Console State
+  const [activeTab, setActiveTab] = useState<"filters" | "cypher">("filters");
+  const [selectedTemplate, setSelectedTemplate] = useState<string>("custom");
+  const [cypherQuery, setCypherQuery] = useState<string>("MATCH (n) OPTIONAL MATCH (n)-[r]->(m) RETURN n, r, m LIMIT 150");
+  const [paramSource, setParamSource] = useState<string>("Suspect Name 1");
+  const [paramTarget, setParamTarget] = useState<string>("Suspect Name 2");
+  const [paramName, setParamName] = useState<string>("Suspect Name 1");
+  const [paramFir, setParamFir] = useState<string>("FIR-2026-0001");
+  const [paramHops, setParamHops] = useState<number>(2);
+  const [isQuerying, setIsQuerying] = useState<boolean>(false);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [consoleLog, setConsoleLog] = useState<string>("Console ready. Click Execute to query graph.");
+  const [consoleError, setConsoleError] = useState<boolean>(false);
+
   const { data: networkData, isLoading } = useQuery<NetworkData>({
     queryKey: ["criminalNetwork"],
     queryFn: () => api.get("/analytics/criminal-network").then((res) => res.data),
   });
+
+  const [displayData, setDisplayData] = useState<NetworkData | null>(null);
+
+  useEffect(() => {
+    if (networkData) {
+      setDisplayData(networkData);
+    }
+  }, [networkData]);
+
+  // Cypher Query Generator Effect
+  useEffect(() => {
+    if (selectedTemplate === "shortest_path") {
+      setCypherQuery(
+        `// Shortest Path between two persons\nMATCH (src:Person {name: "${paramSource}"})\nMATCH (tgt:Person {name: "${paramTarget}"})\nMATCH p = shortestPath((src)-[*1..6]-(tgt))\nRETURN p`
+      );
+    } else if (selectedTemplate === "co_accused") {
+      setCypherQuery(
+        `// Co-accused & victims linked to suspect cases\nMATCH (s:Person {name: "${paramName}"})-[:INVOLVED_IN]->(c:Crime)\nOPTIONAL MATCH (co:Person)-[r:INVOLVED_IN]->(c)\nOPTIONAL MATCH (v:Victim)-[vr:VICTIM_OF]->(c)\nRETURN s, c, co, r, v, vr`
+      );
+    } else if (selectedTemplate === "financial_flows") {
+      setCypherQuery(
+        `// Money laundering tracing for incident\nMATCH (c:Crime {fir_number: "${paramFir}"})<-[r:TRANSACTED_IN]-(ba:BankAccount)\nOPTIONAL MATCH (s:Person:Suspect)-[sf:FINANCIAL]->(ba)\nRETURN c, r, ba, s, sf`
+      );
+    } else if (selectedTemplate === "entity_network") {
+      setCypherQuery(
+        `// Entity multi-hop network tracing\nMATCH (n:Person {name: "${paramName}"})\nMATCH p = (n)-[*1..${paramHops}]-(m)\nRETURN p`
+      );
+    }
+  }, [selectedTemplate, paramSource, paramTarget, paramName, paramFir, paramHops]);
+
+  // Cypher execution handlers
+  const handleExecuteQuery = async () => {
+    setIsQuerying(true);
+    setConsoleError(false);
+    setConsoleLog("Executing Cypher query...");
+    try {
+      const res = await api.post("/graph/query", { query: cypherQuery });
+      const fetchedData = res.data;
+      if (fetchedData.nodes && fetchedData.nodes.length > 0) {
+        setDisplayData(fetchedData);
+        setConsoleLog(`Success: Returned ${fetchedData.nodes.length} nodes and ${fetchedData.edges.length} relationships.`);
+      } else {
+        setConsoleLog("Query executed successfully but returned 0 nodes or paths.");
+      }
+    } catch (err: any) {
+      const errMsg = err.response?.data?.detail || err.message || "Unknown error";
+      setConsoleLog(`Error: ${errMsg}`);
+      setConsoleError(true);
+    } finally {
+      setIsQuerying(false);
+    }
+  };
+
+  const handleSyncDatabase = async () => {
+    setIsSyncing(true);
+    setConsoleError(false);
+    setConsoleLog("Syncing database tables to Neo4j graph database...");
+    try {
+      const res = await api.post("/graph/sync");
+      setConsoleLog(`Sync Complete: ${res.data.message}`);
+      // Refresh visualization with latest graph
+      const refreshRes = await api.get("/analytics/criminal-network");
+      setDisplayData(refreshRes.data);
+    } catch (err: any) {
+      const errMsg = err.response?.data?.detail || err.message || "Sync failed";
+      setConsoleLog(`Sync Error: ${errMsg}`);
+      setConsoleError(true);
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const handleResetGraph = () => {
+    if (networkData) {
+      setDisplayData(networkData);
+      setCypherQuery("MATCH (n) OPTIONAL MATCH (n)-[r]->(m) RETURN n, r, m LIMIT 150");
+      setSelectedTemplate("custom");
+      setConsoleLog("Reset visualization to default graph.");
+      setConsoleError(false);
+    }
+  };
 
   // Fallback to resolve type based on ID prefix if backend returns legacy data
   const resolveNodeType = (nodeData: any): string => {
@@ -100,19 +195,19 @@ export const CriminalNetwork: React.FC = () => {
 
   // Helper for nodes matching the query in listing
   const visibleNodesList = useMemo(() => {
-    if (!networkData) return [];
-    return networkData.nodes.filter(node => {
+    if (!displayData) return [];
+    return displayData.nodes.filter(node => {
       const type = resolveNodeType(node.data);
       const labelMatch = node.data.label.toLowerCase().includes(searchQuery.toLowerCase());
       const roleMatch = node.data.role.toLowerCase().includes(searchQuery.toLowerCase());
       const typeMatch = selectedEntityTypes.includes(type);
       return typeMatch && (labelMatch || roleMatch);
     });
-  }, [networkData, searchQuery, selectedEntityTypes]);
+  }, [displayData, searchQuery, selectedEntityTypes]);
 
   // Initial cytoscape construction
   useEffect(() => {
-    if (!containerRef.current || !networkData) return;
+    if (!containerRef.current || !displayData) return;
 
     let destroyed = false;
 
@@ -139,7 +234,7 @@ export const CriminalNetwork: React.FC = () => {
     const cy = cytoscape({
       container: containerRef.current,
       elements: [
-        ...networkData.nodes.map((node) => {
+        ...displayData.nodes.map((node) => {
           const nodeType = resolveNodeType(node.data);
           const val = node.data.val || 20;
           let nodeWidth = val + 10;
@@ -164,7 +259,7 @@ export const CriminalNetwork: React.FC = () => {
             classes: nodeType
           };
         }),
-        ...networkData.edges.map((edge) => ({
+        ...displayData.edges.map((edge) => ({
           group: "edges" as const,
           data: { ...edge.data },
           classes: edge.data.type
@@ -426,7 +521,7 @@ export const CriminalNetwork: React.FC = () => {
         cyRef.current = null;
       }
     };
-  }, [networkData]);
+  }, [displayData]);
 
   // Apply filters dynamically using classes instead of destroying layouts
   useEffect(() => {
@@ -514,139 +609,308 @@ export const CriminalNetwork: React.FC = () => {
       {/* Main Layout Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-4 gap-5 flex-1 min-h-0">
         {/* Left Side Control Panel */}
-        <div className="glass-card rounded-xl p-5 border border-slate-200 dark:border-slate-800 xl:col-span-1 flex flex-col space-y-5 h-[80vh] xl:h-auto overflow-hidden">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800 flex-shrink-0">
-            <div className="flex items-center space-x-2">
-              <HelpCircle className="w-4 h-4 text-cyan-400" />
-              <h3 className="font-display font-semibold text-xs text-slate-800 dark:text-white uppercase tracking-wider">
-                Intelligence Control
-              </h3>
-            </div>
+        <div className="glass-card rounded-xl p-5 border border-slate-200 dark:border-slate-800 xl:col-span-1 flex flex-col space-y-4 h-[80vh] xl:h-auto overflow-hidden">
+          <div className="flex border-b border-slate-200 dark:border-slate-800 flex-shrink-0">
+            <button
+              onClick={() => setActiveTab("filters")}
+              className={`flex-1 pb-2 text-center text-xs font-mono font-bold uppercase tracking-wider transition ${
+                activeTab === "filters"
+                  ? "text-cyan-400 border-b-2 border-cyan-400"
+                  : "text-slate-500 hover:text-slate-400"
+              }`}
+            >
+              Control Filters
+            </button>
+            <button
+              onClick={() => setActiveTab("cypher")}
+              className={`flex-1 pb-2 text-center text-xs font-mono font-bold uppercase tracking-wider transition ${
+                activeTab === "cypher"
+                  ? "text-cyan-400 border-b-2 border-cyan-400"
+                  : "text-slate-500 hover:text-slate-400"
+              }`}
+            >
+              Cypher Console
+            </button>
           </div>
 
-          {/* Controls scroll area */}
-          <div className="flex-1 overflow-y-auto pr-1 space-y-5">
-            {/* Search Input Box */}
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 tracking-wider uppercase font-mono flex items-center gap-1">
-                <Search className="w-3 h-3" /> Entity Search
-              </label>
-              <div className="relative">
-                <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400 dark:text-slate-500" />
-                <input
-                  type="text"
-                  placeholder="Filter suspect, role, phone..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-100 dark:bg-slate-955 border border-slate-255 dark:border-slate-850/85 rounded-lg pl-9 pr-4 py-2 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-800 dark:text-white"
-                />
+          {activeTab === "filters" ? (
+            /* Controls scroll area */
+            <div className="flex-1 overflow-y-auto pr-1 space-y-5">
+              {/* Search Input Box */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold text-slate-400 dark:text-slate-500 tracking-wider uppercase font-mono flex items-center gap-1">
+                  <Search className="w-3 h-3" /> Entity Search
+                </label>
+                <div className="relative">
+                  <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400 dark:text-slate-500" />
+                  <input
+                    type="text"
+                    placeholder="Filter suspect, role, phone..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full bg-slate-100 dark:bg-slate-955 border border-slate-255 dark:border-slate-850/85 rounded-lg pl-9 pr-4 py-2 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-800 dark:text-white"
+                  />
+                </div>
               </div>
-            </div>
 
-            {/* Entity Filter Checkboxes */}
-            <div className="space-y-2">
-              <div className="flex justify-between items-center text-[10px] font-bold font-mono tracking-wider text-slate-400 dark:text-slate-500 uppercase border-b border-slate-200 dark:border-slate-850/80 pb-1">
-                <span>Entity Types</span>
-                <button
-                  onClick={() => setSelectedEntityTypes(selectedEntityTypes.length === allEntityTypes.length ? [] : [...allEntityTypes])}
-                  className="text-[9.5px] lowercase underline text-cyan-400 hover:text-cyan-300 bg-transparent border-none cursor-pointer"
-                >
-                  {selectedEntityTypes.length === allEntityTypes.length ? "deselect all" : "select all"}
-                </button>
+              {/* Entity Filter Checkboxes */}
+              <div className="space-y-2">
+                <div className="flex justify-between items-center text-[10px] font-bold font-mono tracking-wider text-slate-400 dark:text-slate-500 uppercase border-b border-slate-200 dark:border-slate-850/80 pb-1">
+                  <span>Entity Types</span>
+                  <button
+                    onClick={() => setSelectedEntityTypes(selectedEntityTypes.length === allEntityTypes.length ? [] : [...allEntityTypes])}
+                    className="text-[9.5px] lowercase underline text-cyan-400 hover:text-cyan-300 bg-transparent border-none cursor-pointer"
+                  >
+                    {selectedEntityTypes.length === allEntityTypes.length ? "deselect all" : "select all"}
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  {allEntityTypes.map((type) => (
+                    <label key={type} className="flex items-center space-x-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer select-none font-mono">
+                      <input
+                        type="checkbox"
+                        checked={selectedEntityTypes.includes(type)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedEntityTypes([...selectedEntityTypes, type]);
+                          } else {
+                            setSelectedEntityTypes(selectedEntityTypes.filter((t) => t !== type));
+                          }
+                        }}
+                        className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-800 text-cyan-500 focus:ring-0 focus:ring-offset-0 bg-transparent"
+                      />
+                      <span className="flex items-center gap-1.5">
+                        {getEntityIcon(type)}
+                        {type}
+                      </span>
+                    </label>
+                  ))}
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                {allEntityTypes.map((type) => (
-                  <label key={type} className="flex items-center space-x-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer select-none font-mono">
-                    <input
-                      type="checkbox"
-                      checked={selectedEntityTypes.includes(type)}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setSelectedEntityTypes([...selectedEntityTypes, type]);
-                        } else {
-                          setSelectedEntityTypes(selectedEntityTypes.filter((t) => t !== type));
-                        }
-                      }}
-                      className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-800 text-cyan-500 focus:ring-0 focus:ring-offset-0 bg-transparent"
-                    />
-                    <span className="flex items-center gap-1.5">
-                      {getEntityIcon(type)}
-                      {type}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </div>
 
-            {/* Edge Filter Checkboxes */}
-            <div className="space-y-2">
-              <div className="flex justify-between items-center text-[10px] font-bold font-mono tracking-wider text-slate-400 dark:text-slate-500 uppercase border-b border-slate-200 dark:border-slate-855 pb-1">
-                <span>Relationship Layers</span>
-                <button
-                  onClick={() => setSelectedRelationshipTypes(selectedRelationshipTypes.length === allRelationshipTypes.length ? [] : [...allRelationshipTypes])}
-                  className="text-[9.5px] lowercase underline text-cyan-400 hover:text-cyan-300 bg-transparent border-none cursor-pointer"
-                >
-                  {selectedRelationshipTypes.length === allRelationshipTypes.length ? "deselect all" : "select all"}
-                </button>
+              {/* Edge Filter Checkboxes */}
+              <div className="space-y-2">
+                <div className="flex justify-between items-center text-[10px] font-bold font-mono tracking-wider text-slate-400 dark:text-slate-500 uppercase border-b border-slate-200 dark:border-slate-855 pb-1">
+                  <span>Relationship Layers</span>
+                  <button
+                    onClick={() => setSelectedRelationshipTypes(selectedRelationshipTypes.length === allRelationshipTypes.length ? [] : [...allRelationshipTypes])}
+                    className="text-[9.5px] lowercase underline text-cyan-400 hover:text-cyan-300 bg-transparent border-none cursor-pointer"
+                  >
+                    {selectedRelationshipTypes.length === allRelationshipTypes.length ? "deselect all" : "select all"}
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  {allRelationshipTypes.map((relation) => (
+                    <label key={relation} className="flex items-center space-x-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer select-none font-mono">
+                      <input
+                        type="checkbox"
+                        checked={selectedRelationshipTypes.includes(relation)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedRelationshipTypes([...selectedRelationshipTypes, relation]);
+                          } else {
+                            setSelectedRelationshipTypes(selectedRelationshipTypes.filter((r) => r !== relation));
+                          }
+                        }}
+                        className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-800 text-cyan-500 focus:ring-0 focus:ring-offset-0 bg-transparent"
+                      />
+                      <span>{relation}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                {allRelationshipTypes.map((relation) => (
-                  <label key={relation} className="flex items-center space-x-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer select-none font-mono">
-                    <input
-                      type="checkbox"
-                      checked={selectedRelationshipTypes.includes(relation)}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setSelectedRelationshipTypes([...selectedRelationshipTypes, relation]);
-                        } else {
-                          setSelectedRelationshipTypes(selectedRelationshipTypes.filter((r) => r !== relation));
-                        }
-                      }}
-                      className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-800 text-cyan-500 focus:ring-0 focus:ring-offset-0 bg-transparent"
-                    />
-                    <span>{relation}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
 
-            {/* Search Node Ledger / identified listing */}
-            <div className="space-y-2">
-              <h4 className="text-[10px] font-bold font-mono tracking-wider text-slate-400 dark:text-slate-500 uppercase border-b border-slate-200 dark:border-slate-850/80 pb-1">
-                Target Registry ({visibleNodesList.length})
-              </h4>
-              <div className="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
-                {visibleNodesList.length === 0 ? (
-                  <div className="p-3 text-center font-mono text-[10px] text-slate-500 bg-slate-100/40 dark:bg-slate-955/20 border border-slate-200 dark:border-slate-850 rounded-lg">
-                    NO REGISTRY ENTRIES MATCHED
-                  </div>
-                ) : (
-                  visibleNodesList.map((node) => {
-                    const type = resolveNodeType(node.data);
-                    return (
-                      <div
-                        key={node.data.id}
-                        onClick={() => focusNode(node.data.id)}
-                        className={`p-2 bg-slate-100/35 dark:bg-slate-955/20 border border-slate-200 dark:border-slate-800/80 rounded-lg hover:border-cyan-500/40 cursor-pointer transition select-none flex items-center justify-between font-mono text-[11px] ${
-                          selectedNode && selectedNode.id === node.data.id ? "border-cyan-400 bg-cyan-955/5 dark:bg-cyan-955/10 shadow-[0_0_10px_rgba(6,182,212,0.1)]" : ""
-                        }`}
-                      >
-                        <div className="flex items-center space-x-2 truncate pr-2">
-                          {getEntityIcon(type)}
-                          <span className="text-slate-755 dark:text-slate-250 font-semibold truncate font-mono">
-                            {node.data.label.split(" (")[0]}
+              {/* Search Node Ledger / identified listing */}
+              <div className="space-y-2">
+                <h4 className="text-[10px] font-bold font-mono tracking-wider text-slate-400 dark:text-slate-500 uppercase border-b border-slate-200 dark:border-slate-850/80 pb-1">
+                  Target Registry ({visibleNodesList.length})
+                </h4>
+                <div className="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
+                  {visibleNodesList.length === 0 ? (
+                    <div className="p-3 text-center font-mono text-[10px] text-slate-500 bg-slate-100/40 dark:bg-slate-955/20 border border-slate-200 dark:border-slate-850 rounded-lg">
+                      NO REGISTRY ENTRIES MATCHED
+                    </div>
+                  ) : (
+                    visibleNodesList.map((node) => {
+                      const type = resolveNodeType(node.data);
+                      return (
+                        <div
+                          key={node.data.id}
+                          onClick={() => focusNode(node.data.id)}
+                          className={`p-2 bg-slate-100/35 dark:bg-slate-955/20 border border-slate-200 dark:border-slate-800/80 rounded-lg hover:border-cyan-500/40 cursor-pointer transition select-none flex items-center justify-between font-mono text-[11px] ${
+                            selectedNode && selectedNode.id === node.data.id ? "border-cyan-400 bg-cyan-955/5 dark:bg-cyan-955/10 shadow-[0_0_10px_rgba(6,182,212,0.1)]" : ""
+                          }`}
+                        >
+                          <div className="flex items-center space-x-2 truncate pr-2">
+                            {getEntityIcon(type)}
+                            <span className="text-slate-755 dark:text-slate-250 font-semibold truncate font-mono">
+                              {node.data.label.split(" (")[0]}
+                            </span>
+                          </div>
+                          <span className="text-[9.5px] text-slate-400 flex-shrink-0 uppercase bg-slate-200 dark:bg-slate-900 px-1.5 py-0.5 rounded font-mono">
+                            {type}
                           </span>
                         </div>
-                        <span className="text-[9.5px] text-slate-400 flex-shrink-0 uppercase bg-slate-200 dark:bg-slate-900 px-1.5 py-0.5 rounded font-mono">
-                          {type}
-                        </span>
-                      </div>
-                    );
-                  })
-                )}
+                      );
+                    })
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          ) : (
+            /* Cypher Console scroll area */
+            <div className="flex-1 overflow-y-auto pr-1 space-y-4 font-mono text-xs flex flex-col justify-between h-full">
+              <div className="space-y-3 flex-1 overflow-y-auto pr-0.5">
+                {/* Predefined template selector */}
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Query Templates</label>
+                  <select
+                    value={selectedTemplate}
+                    onChange={(e) => setSelectedTemplate(e.target.value)}
+                    className="w-full bg-slate-100 dark:bg-slate-905 border border-slate-200 dark:border-slate-800 rounded-lg p-2 text-xs focus:outline-none text-slate-805 dark:text-white font-mono"
+                  >
+                    <option value="custom">-- Custom Cypher Editor --</option>
+                    <option value="shortest_path">Shortest Path between Suspects</option>
+                    <option value="co_accused">Co-accused Case Network</option>
+                    <option value="financial_flows">Incident Financial Flows</option>
+                    <option value="entity_network">Entity Multi-hop Network</option>
+                  </select>
+                </div>
+
+                {/* Conditional Parameter Inputs */}
+                {selectedTemplate === "shortest_path" && (
+                  <div className="space-y-2 p-2.5 bg-slate-100/50 dark:bg-slate-900/50 border border-slate-205 dark:border-slate-800/80 rounded-lg">
+                    <div className="space-y-1">
+                      <label className="text-[9px] text-slate-400 uppercase">Source Name</label>
+                      <input
+                        type="text"
+                        value={paramSource}
+                        onChange={(e) => setParamSource(e.target.value)}
+                        className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-850 rounded p-1.5 text-xs text-slate-800 dark:text-white"
+                      />
+                    </div>
+                    <div className="space-y-1 mt-2">
+                      <label className="text-[9px] text-slate-400 uppercase">Target Name</label>
+                      <input
+                        type="text"
+                        value={paramTarget}
+                        onChange={(e) => setParamTarget(e.target.value)}
+                        className="w-full bg-white dark:bg-slate-955 border border-slate-200 dark:border-slate-850 rounded p-1.5 text-xs text-slate-800 dark:text-white"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {selectedTemplate === "co_accused" && (
+                  <div className="space-y-2 p-2.5 bg-slate-100/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800/80 rounded-lg">
+                    <div className="space-y-1">
+                      <label className="text-[9px] text-slate-400 uppercase">Suspect Name</label>
+                      <input
+                        type="text"
+                        value={paramName}
+                        onChange={(e) => setParamName(e.target.value)}
+                        className="w-full bg-white dark:bg-slate-955 border border-slate-200 dark:border-slate-850 rounded p-1.5 text-xs text-slate-800 dark:text-white"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {selectedTemplate === "financial_flows" && (
+                  <div className="space-y-2 p-2.5 bg-slate-100/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800/80 rounded-lg">
+                    <div className="space-y-1">
+                      <label className="text-[9px] text-slate-400 uppercase">Incident Case (FIR Number)</label>
+                      <input
+                        type="text"
+                        value={paramFir}
+                        onChange={(e) => setParamFir(e.target.value)}
+                        className="w-full bg-white dark:bg-slate-955 border border-slate-200 dark:border-slate-850 rounded p-1.5 text-xs text-slate-800 dark:text-white"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {selectedTemplate === "entity_network" && (
+                  <div className="space-y-2 p-2.5 bg-slate-100/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800/80 rounded-lg">
+                    <div className="space-y-1">
+                      <label className="text-[9px] text-slate-400 uppercase">Entity Name</label>
+                      <input
+                        type="text"
+                        value={paramName}
+                        onChange={(e) => setParamName(e.target.value)}
+                        className="w-full bg-white dark:bg-slate-955 border border-slate-200 dark:border-slate-850 rounded p-1.5 text-xs text-slate-800 dark:text-white"
+                      />
+                    </div>
+                    <div className="space-y-1 mt-2">
+                      <label className="text-[9px] text-slate-400 uppercase">Max Hops (1-3)</label>
+                      <select
+                        value={paramHops}
+                        onChange={(e) => setParamHops(Number(e.target.value))}
+                        className="w-full bg-white dark:bg-slate-955 border border-slate-200 dark:border-slate-850 rounded p-1.5 text-xs text-slate-800 dark:text-white font-mono"
+                      >
+                        <option value={1}>1 Hop</option>
+                        <option value={2}>2 Hops</option>
+                        <option value={3}>3 Hops</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                {/* Cypher Code Textarea */}
+                <div className="space-y-1 flex flex-col">
+                  <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Cypher Statement</label>
+                  <textarea
+                    value={cypherQuery}
+                    onChange={(e) => {
+                      setCypherQuery(e.target.value);
+                      if (selectedTemplate !== "custom") setSelectedTemplate("custom");
+                    }}
+                    disabled={isQuerying}
+                    rows={7}
+                    className="w-full p-2 bg-[#020617] border border-slate-800 rounded-lg text-emerald-400 font-mono text-[10.5px] leading-relaxed resize-none focus:outline-none focus:ring-1 focus:ring-cyan-500/50"
+                  />
+                </div>
+
+                {/* Console Log Feedback Box */}
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Console Execution Output</label>
+                  <div className={`p-2 rounded-lg border font-mono text-[9px] h-20 overflow-y-auto leading-relaxed scrollbar-thin ${
+                    consoleError 
+                      ? "bg-rose-955/20 border-rose-900/40 text-rose-450" 
+                      : "bg-[#020617]/80 border-slate-850 text-cyan-400"
+                  }`}>
+                    {consoleLog}
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons Grid */}
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 flex-shrink-0">
+                <button
+                  onClick={handleExecuteQuery}
+                  disabled={isQuerying || isSyncing}
+                  className="col-span-2 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-600 text-slate-950 font-bold uppercase tracking-wider text-[10px] transition text-center flex items-center justify-center space-x-1 disabled:opacity-50"
+                >
+                  {isQuerying ? "Querying..." : "Execute Cypher Query"}
+                </button>
+                <button
+                  onClick={handleSyncDatabase}
+                  disabled={isSyncing || isQuerying}
+                  className="py-1.5 rounded-lg border border-slate-350 dark:border-slate-800 hover:border-cyan-500/50 text-[9px] font-bold text-slate-700 dark:text-slate-300 uppercase transition flex items-center justify-center space-x-1 disabled:opacity-50"
+                  title="Force ingest relational databases to Neo4j graph"
+                >
+                  {isSyncing ? "Syncing..." : "Sync Neo4j"}
+                </button>
+                <button
+                  onClick={handleResetGraph}
+                  disabled={isSyncing || isQuerying}
+                  className="py-1.5 rounded-lg border border-slate-350 dark:border-slate-800 hover:border-rose-500/50 text-[9px] font-bold text-slate-700 dark:text-slate-300 uppercase transition flex items-center justify-center space-x-1"
+                  title="Clear custom filters and show entire database graph"
+                >
+                  Reset View
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Right Syndicate Graph Visual Canvas */}

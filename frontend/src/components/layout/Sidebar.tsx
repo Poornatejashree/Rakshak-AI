@@ -11,7 +11,8 @@ import {
   Settings,
   ChevronLeft,
   ChevronRight,
-  UserCheck
+  UserCheck,
+  MessageSquare
 } from "lucide-react";
 
 export const Sidebar: React.FC = () => {
@@ -25,6 +26,7 @@ export const Sidebar: React.FC = () => {
     { name: "Criminal Network", path: "/network", icon: Network, roles: ["Admin", "Investigator", "Analyst", "Supervisor"] },
     { name: "Crime Prediction", path: "/prediction", icon: TrendingUp, roles: ["Admin", "Analyst", "Supervisor"] }, // Restrict prediction slightly
     { name: "Reports", path: "/reports", icon: FileSpreadsheet, roles: ["Admin", "Investigator", "Analyst", "Supervisor"] },
+    { name: "CrimeVision AI Chat", path: "/chat", icon: MessageSquare, roles: ["Admin", "Investigator", "Analyst", "Supervisor"] },
     { name: "Settings", path: "/settings", icon: Settings, roles: ["Admin", "Supervisor"] }, // Restrict settings
   ];
 

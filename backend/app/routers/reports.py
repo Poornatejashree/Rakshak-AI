@@ -9,6 +9,28 @@ from app.core.errors import NotFoundException, ForbiddenException
 
 router = APIRouter()
 
+def map_report_response(report: Report, db: Session) -> dict:
+    from app.models.user import User
+    from datetime import datetime
+    
+    author = db.query(User).filter(User.user_id == report.author_id).first()
+    author_name = author.full_name if author else f"Officer {report.author_id}"
+    
+    return {
+        "report_id": report.report_id,
+        "title": report.title,
+        "description": report.description,
+        "classification": report.classification,
+        "is_active": report.is_active,
+        "author_id": report.author_id,
+        "status": report.status,
+        "created_at": report.created_at,
+        "updated_at": report.updated_at,
+        "id": f"REP-2026-{report.report_id:03d}",
+        "date": report.created_at.strftime("%Y-%m-%d") if report.created_at else datetime.utcnow().strftime("%Y-%m-%d"),
+        "author": author_name
+    }
+
 @router.post("/", response_model=ReportResponse, status_code=status.HTTP_201_CREATED)
 def create_report(
     report_data: ReportCreate,
@@ -27,7 +49,7 @@ def create_report(
     db.add(new_report)
     db.commit()
     db.refresh(new_report)
-    return new_report
+    return map_report_response(new_report, db)
 
 @router.get("/", response_model=List[ReportResponse])
 def list_reports(
@@ -47,7 +69,7 @@ def list_reports(
         query = query.filter(Report.classification == classification)
 
     reports = query.offset(skip).limit(limit).all()
-    return reports
+    return [map_report_response(r, db) for r in reports]
 
 @router.get("/{report_id}", response_model=ReportResponse)
 def read_report(
@@ -59,7 +81,7 @@ def read_report(
     report = db.query(Report).filter(Report.report_id == report_id, Report.is_active == True).first()
     if not report:
         raise NotFoundException(detail="Report not found")
-    return report
+    return map_report_response(report, db)
 
 @router.put("/{report_id}", response_model=ReportResponse)
 def update_report(
@@ -95,7 +117,7 @@ def update_report(
 
     db.commit()
     db.refresh(report)
-    return report
+    return map_report_response(report, db)
 
 @router.post("/{report_id}/approve")
 def approve_report(

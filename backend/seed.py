@@ -172,9 +172,17 @@ def seed_all():
         wanted_statuses = ["Wanted", "Arrested", "Absconding", "Under Surveillance"]
         for i in range(1, 91):
             fir = firs[(i - 1) % 50]
+            # Introduce some repeat offenders
+            if i % 15 == 0:
+                name = "Ram Singh"
+            elif i % 15 == 5:
+                name = "Vikram Aditya"
+            else:
+                name = f"Suspect Name {i}"
+
             s = Suspect(
                 fir_id=fir.fir_id,
-                name=f"Suspect Name {i}",
+                name=name,
                 alias=f"Alias {i}" if i % 3 == 0 else None,
                 gender="Male" if i % 5 != 0 else "Female",
                 age=18 + (i % 45),
@@ -296,6 +304,21 @@ def seed_all():
 
         print("Successfully seeded all tables!")
 
+        print("Synchronizing data to Neo4j...")
+        try:
+            from app.database_neo4j import neo4j_db
+            neo4j_db.connect()
+            from app.sync_neo4j import sync_sql_to_neo4j
+            sync_res = sync_sql_to_neo4j(db)
+            print(f"Neo4j sync status: {sync_res}")
+        except Exception as ne:
+            print(f"Warning: Could not sync to Neo4j database (is it offline?): {ne}")
+        finally:
+            try:
+                neo4j_db.close()
+            except Exception:
+                pass
+
     except Exception as e:
         db.rollback()
         print(f"Error seeding database: {e}")
@@ -305,3 +328,4 @@ def seed_all():
 
 if __name__ == "__main__":
     seed_all()
+

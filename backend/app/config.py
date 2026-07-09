@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     # Logging settings
     LOG_LEVEL: str = "INFO"
 
+    # Neo4j settings
+    NEO4J_URI: str = "bolt://localhost:7687"
+    NEO4J_USER: str = "neo4j"
+    NEO4J_PASSWORD: str = "password"
 
     @property
     def SQLALCHEMY_DATABASE_URI(self) -> str:

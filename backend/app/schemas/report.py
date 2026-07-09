@@ -24,6 +24,9 @@ class ReportResponse(ReportBase):
     status: str
     created_at: datetime
     updated_at: datetime
+    id: Optional[str] = None
+    author: Optional[str] = None
+    date: Optional[str] = None
 
     class Config:
         from_attributes = True
