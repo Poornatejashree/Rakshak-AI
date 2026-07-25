@@ -79,7 +79,7 @@ export const Navbar: React.FC = () => {
     }
   };
 
-  const getAlertIcon = (type: string, severity: string) => {
+  const getAlertIcon = (severity: string) => {
     const s = severity.toLowerCase();
     if (s === "critical") return <ShieldAlert className="w-4 h-4 text-rose-500" />;
     if (s === "high") return <AlertTriangle className="w-4 h-4 text-amber-500" />;
@@ -230,7 +230,7 @@ export const Navbar: React.FC = () => {
                       }`}
                     >
                       <div className="mt-0.5 flex-shrink-0">
-                        {getAlertIcon(alert.type, alert.severity)}
+                        {getAlertIcon(alert.severity)}
                       </div>
                       
                       <div className="flex-1 min-w-0">

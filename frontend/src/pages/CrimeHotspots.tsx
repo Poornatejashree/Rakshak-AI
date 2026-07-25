@@ -20,7 +20,6 @@ import {
   Navigation, 
   Activity, 
   Phone, 
-  User, 
   Calendar,
   Layers,
   Sparkles
@@ -285,28 +284,30 @@ export const CrimeHotspots: React.FC = () => {
   // District Leaderboard Memo
   const districtStandings = useMemo(() => {
     const counts: Record<string, number> = {};
-    DISTRICT_SPECS.forEach(d => {
+    DISTRICT_SPECS.forEach((d) => {
       counts[d.name] = 0;
     });
 
-    filteredIncidents.forEach(inc => {
+    filteredIncidents.forEach((inc) => {
       if (counts[inc.district] !== undefined) {
         counts[inc.district]++;
       }
     });
 
     return Object.keys(counts)
-      .map(name => {
-        const spec = DISTRICT_SPECS.find(d => d.name === name)!;
+      .map((name) => {
+        const spec = DISTRICT_SPECS.find((d) => d.name === name);
+        if (!spec) return null;
         return {
           name,
-          count: counts[name],
+          count: counts[name] ?? 0,
           riskScore: spec.riskScore,
-          solvedPercentage: spec.solvedPercentage,
-          lat: spec.lat,
-          lng: spec.lng
+          population: spec.population,
+          lat: spec.coordinates[1],
+          lng: spec.coordinates[0],
         };
       })
+      .filter((entry): entry is { name: string; count: number; riskScore: "Critical" | "High" | "Medium" | "Low"; population: number; lat: number; lng: number } => entry !== null)
       .sort((a, b) => b.count - a.count);
   }, [filteredIncidents]);
 
@@ -646,34 +647,19 @@ export const CrimeHotspots: React.FC = () => {
                       </div>
                       <div className="space-y-1.5 text-[11px] font-mono text-slate-350">
                         <div className="flex items-center gap-1.5">
-                          <User className="w-3.5 h-3.5 text-cyan-500/80" />
-                          <span>OIC: {station.chief}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
                           <Phone className="w-3.5 h-3.5 text-cyan-500/80" />
                           <span>{station.contact}</span>
                         </div>
                         <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-slate-800/80 text-[10px]">
                           <div>
-                            <span className="block text-slate-500 font-sans uppercase text-[8px]">Patrols</span>
-                            <span className="font-bold text-white">{station.activePatrols} units</span>
+                            <span className="block text-slate-500 font-sans uppercase text-[8px]">District</span>
+                            <span className="font-bold text-white">{station.district}</span>
                           </div>
                           <div>
-                            <span className="block text-slate-500 font-sans uppercase text-[8px]">Solved Rate</span>
-                            <span className="font-bold text-emerald-400">
-                              {Math.round((station.solvedCases / (station.activeCases + station.solvedCases || 1)) * 100)}%
-                            </span>
+                            <span className="block text-slate-500 font-sans uppercase text-[8px]">Station ID</span>
+                            <span className="font-bold text-emerald-400">{station.id}</span>
                           </div>
                         </div>
-                        <span className={`inline-block mt-2 px-1.5 py-0.5 rounded text-[9px] uppercase font-bold ${
-                          station.status === "Patrolling" 
-                            ? "bg-cyan-500/10 text-cyan-400 border border-cyan-500/20"
-                            : station.status === "Active"
-                            ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                            : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
-                        }`}>
-                          STATUS: {station.status}
-                        </span>
                       </div>
                     </div>
                   </Popup>

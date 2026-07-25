@@ -4,7 +4,6 @@ import api from "../services/api";
 import cytoscape from "cytoscape";
 import { 
   GitBranch, 
-  HelpCircle, 
   Search, 
   User, 
   ShieldAlert, 

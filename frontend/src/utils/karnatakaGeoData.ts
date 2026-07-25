@@ -1,252 +1,608 @@
-export interface DistrictProperties {
+/**
+ * Karnataka District GeoJSON Data
+ * Contains district boundaries with risk scores for the globe visualization
+ */
+
+export interface KarnatakaDistrictProperties {
   name: string;
-  totalCrimes: number;
-  policeStationsCount: number;
-  solvedPercentage: number;
-  activeAlerts: number;
-  riskScore: "Low" | "Medium" | "High" | "Critical";
+  district: string;
+  riskScore: "Critical" | "High" | "Medium" | "Low";
+  incidents: number;
+  population: number;
 }
 
-export interface DistrictFeature {
-  type: "Feature";
-  properties: DistrictProperties;
-  geometry: {
-    type: "Polygon";
-    coordinates: number[][][];
+export interface KarnatakaGeoJSONFeature extends GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon, KarnatakaDistrictProperties> {}
+
+export interface KarnatakaGeoJSON extends GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon, KarnatakaDistrictProperties> {}
+
+/**
+ * Karnataka district boundaries with risk data
+ * Coordinates are simplified for performance - in production, use full GeoJSON from a proper source
+ */
+export function getKarnatakaGeoJSON(): KarnatakaGeoJSON {
+  return {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        properties: {
+          name: "Bengaluru Urban",
+          district: "Bengaluru Urban",
+          riskScore: "Critical",
+          incidents: 234,
+          population: 9621551,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [77.45, 12.85], [77.75, 12.85], [77.75, 13.15], [77.45, 13.15], [77.45, 12.85]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Mysuru",
+          district: "Mysuru",
+          riskScore: "High",
+          incidents: 156,
+          population: 3001127,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [76.45, 12.15], [76.85, 12.15], [76.85, 12.45], [76.45, 12.45], [76.45, 12.15]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Belagavi",
+          district: "Belagavi",
+          riskScore: "High",
+          incidents: 134,
+          population: 4779661,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [74.25, 15.65], [74.75, 15.65], [74.75, 16.05], [74.25, 16.05], [74.25, 15.65]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Dharwad",
+          district: "Dharwad",
+          riskScore: "Medium",
+          incidents: 89,
+          population: 1847023,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [74.85, 15.3], [75.15, 15.3], [75.15, 15.6], [74.85, 15.6], [74.85, 15.3]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Dakshina Kannada",
+          district: "Dakshina Kannada",
+          riskScore: "High",
+          incidents: 112,
+          population: 2089649,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [74.65, 12.7], [75.05, 12.7], [75.05, 13.1], [74.65, 13.1], [74.65, 12.7]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Kalaburagi",
+          district: "Kalaburagi",
+          riskScore: "Critical",
+          incidents: 178,
+          population: 2566326,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [76.65, 17.15], [77.05, 17.15], [77.05, 17.55], [76.65, 17.55], [76.65, 17.15]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Shivamogga",
+          district: "Shivamogga",
+          riskScore: "Medium",
+          incidents: 76,
+          population: 1752753,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [75.35, 13.75], [75.75, 13.75], [75.75, 14.15], [75.35, 14.15], [75.35, 13.75]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Ballari",
+          district: "Ballari",
+          riskScore: "High",
+          incidents: 123,
+          population: 2452595,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [76.7, 14.95], [77.1, 14.95], [77.1, 15.35], [76.7, 15.35], [76.7, 14.95]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Tumakuru",
+          district: "Tumakuru",
+          riskScore: "Medium",
+          incidents: 98,
+          population: 2678980,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [76.95, 13.15], [77.35, 13.15], [77.35, 13.55], [76.95, 13.55], [76.95, 13.15]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Chikkamagaluru",
+          district: "Chikkamagaluru",
+          riskScore: "Low",
+          incidents: 34,
+          population: 1137961,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [75.55, 13.15], [75.95, 13.15], [75.95, 13.55], [75.55, 13.55], [75.55, 13.15]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Kodagu",
+          district: "Kodagu",
+          riskScore: "Low",
+          incidents: 21,
+          population: 554519,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [75.55, 12.25], [75.95, 12.25], [75.95, 12.65], [75.55, 12.65], [75.55, 12.25]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Udupi",
+          district: "Udupi",
+          riskScore: "Low",
+          incidents: 45,
+          population: 1177361,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [74.55, 13.15], [74.95, 13.15], [74.95, 13.55], [74.55, 13.55], [74.55, 13.15]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Uttara Kannada",
+          district: "Uttara Kannada",
+          riskScore: "Low",
+          incidents: 56,
+          population: 1437169,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [74.45, 14.6], [74.95, 14.6], [74.95, 15.0], [74.45, 15.0], [74.45, 14.6]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Bidar",
+          district: "Bidar",
+          riskScore: "Medium",
+          incidents: 67,
+          population: 1703300,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [77.35, 17.75], [77.75, 17.75], [77.75, 18.15], [77.35, 18.15], [77.35, 17.75]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Vijayapura",
+          district: "Vijayapura",
+          riskScore: "High",
+          incidents: 101,
+          population: 2177331,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [75.55, 16.65], [75.95, 16.65], [75.95, 17.05], [75.55, 17.05], [75.55, 16.65]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Bagalkot",
+          district: "Bagalkot",
+          riskScore: "Medium",
+          incidents: 78,
+          population: 1889752,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [75.55, 16.15], [75.95, 16.15], [75.95, 16.55], [75.55, 16.55], [75.55, 16.15]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Haveri",
+          district: "Haveri",
+          riskScore: "Medium",
+          incidents: 65,
+          population: 1597668,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [75.25, 14.6], [75.65, 14.6], [75.65, 15.0], [75.25, 15.0], [75.25, 14.6]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Gadag",
+          district: "Gadag",
+          riskScore: "Low",
+          incidents: 42,
+          population: 1064570,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [75.55, 15.25], [75.95, 15.25], [75.95, 15.65], [75.55, 15.65], [75.55, 15.25]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Koppal",
+          district: "Koppal",
+          riskScore: "Medium",
+          incidents: 58,
+          population: 1389920,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [76.05, 15.25], [76.45, 15.25], [76.45, 15.65], [76.05, 15.65], [76.05, 15.25]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Raichur",
+          district: "Raichur",
+          riskScore: "High",
+          incidents: 112,
+          population: 1928812,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [76.95, 15.95], [77.45, 15.95], [77.45, 16.35], [76.95, 16.35], [76.95, 15.95]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Yadgir",
+          district: "Yadgir",
+          riskScore: "Medium",
+          incidents: 54,
+          population: 1174271,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [76.95, 16.55], [77.35, 16.55], [77.35, 16.95], [76.95, 16.95], [76.95, 16.55]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Chitradurga",
+          district: "Chitradurga",
+          riskScore: "Medium",
+          incidents: 72,
+          population: 1659456,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [76.25, 14.05], [76.65, 14.05], [76.65, 14.45], [76.25, 14.45], [76.25, 14.05]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Davanagere",
+          district: "Davanagere",
+          riskScore: "Medium",
+          incidents: 81,
+          population: 1945497,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [75.75, 14.3], [76.15, 14.3], [76.15, 14.7], [75.75, 14.7], [75.75, 14.3]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Ramanagara",
+          district: "Ramanagara",
+          riskScore: "Medium",
+          incidents: 56,
+          population: 1082636,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [77.15, 12.55], [77.45, 12.55], [77.45, 12.95], [77.15, 12.95], [77.15, 12.55]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Chikkaballapura",
+          district: "Chikkaballapura",
+          riskScore: "Low",
+          incidents: 38,
+          population: 1255104,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [77.55, 13.25], [77.95, 13.25], [77.95, 13.65], [77.55, 13.65], [77.55, 13.25]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Kolar",
+          district: "Kolar",
+          riskScore: "Low",
+          incidents: 41,
+          population: 1536401,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [77.95, 12.95], [78.35, 12.95], [78.35, 13.35], [77.95, 13.35], [77.95, 12.95]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Mandya",
+          district: "Mandya",
+          riskScore: "Medium",
+          incidents: 69,
+          population: 1805769,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [76.75, 12.45], [77.15, 12.45], [77.15, 12.85], [76.75, 12.85], [76.75, 12.45]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Hassan",
+          district: "Hassan",
+          riskScore: "Low",
+          incidents: 48,
+          population: 1776421,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [75.95, 12.85], [76.35, 12.85], [76.35, 13.25], [75.95, 13.25], [75.95, 12.85]
+          ]],
+        },
+      },
+      {
+        type: "Feature",
+        properties: {
+          name: "Chamarajanagar",
+          district: "Chamarajanagar",
+          riskScore: "Low",
+          incidents: 32,
+          population: 1020791,
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[
+            [76.75, 11.85], [77.15, 11.85], [77.15, 12.25], [76.75, 12.25], [76.75, 11.85]
+          ]],
+        },
+      },
+    ],
   };
 }
 
-export interface KarnatakaGeoJSON {
-  type: "FeatureCollection";
-  features: DistrictFeature[];
+/**
+ * Get district risk color for visualization
+ */
+export function getDistrictRiskColor(riskScore: KarnatakaDistrictProperties["riskScore"]): string {
+  const colors: Record<KarnatakaDistrictProperties["riskScore"], string> = {
+    Critical: "#f43f5e",
+    High: "#fb923c",
+    Medium: "#facc15",
+    Low: "#34d399",
+  };
+  return colors[riskScore] || "#38bdf8";
+}
+
+/**
+ * Get district risk color with opacity for polygon fill
+ */
+export function getDistrictRiskColorFill(riskScore: KarnatakaDistrictProperties["riskScore"]): string {
+  const colors: Record<KarnatakaDistrictProperties["riskScore"], string> = {
+    Critical: "rgba(244, 63, 94, 0.35)",
+    High: "rgba(251, 146, 60, 0.3)",
+    Medium: "rgba(250, 204, 21, 0.25)",
+    Low: "rgba(52, 211, 153, 0.2)",
+  };
+  return colors[riskScore] || "rgba(56, 189, 248, 0.2)";
+}
+
+/**
+ * Get district risk color for polygon stroke
+ */
+export function getDistrictRiskColorStroke(riskScore: KarnatakaDistrictProperties["riskScore"]): string {
+  const colors: Record<KarnatakaDistrictProperties["riskScore"], string> = {
+    Critical: "#f43f5e",
+    High: "#fb923c",
+    Medium: "#facc15",
+    Low: "#34d399",
+  };
+  return colors[riskScore] || "#38bdf8";
 }
 
 export interface Incident {
   id: string;
-  category: "Theft" | "Assault" | "Narcotics" | "Cybercrime" | "Burglary";
+  category: string;
   subcategory: string;
-  severity: "Low" | "Medium" | "High" | "Critical";
+  severity: "Critical" | "High" | "Medium" | "Low";
+  status: "Reported" | "Under Investigation" | "Resolved";
+  district: string;
+  description: string;
+  timestamp: string;
   lat: number;
   lng: number;
-  timestamp: string; // ISO string
-  description: string;
-  district: string;
-  status: "Reported" | "Under Investigation" | "Resolved";
 }
 
 export interface PoliceStation {
   id: string;
   name: string;
   district: string;
-  contact: string;
-  chief: string;
   lat: number;
   lng: number;
-  staffCount: number;
-  activePatrols: number;
-  activeCases: number;
-  solvedCases: number;
-  status: "Active" | "Standby" | "Patrolling";
+  contact: string;
 }
 
-export const DISTRICT_SPECS = [
-  { name: "Bengaluru Urban", lat: 12.9716, lng: 77.5946, rx: 0.16, ry: 0.16, seed: 1, riskScore: "Critical", totalCrimes: 1420, policeStationsCount: 48, activeAlerts: 14, solvedPercentage: 74 },
-  { name: "Mysuru", lat: 12.2958, lng: 76.6394, rx: 0.22, ry: 0.22, seed: 2, riskScore: "High", totalCrimes: 580, policeStationsCount: 22, activeAlerts: 4, solvedPercentage: 81 },
-  { name: "Belagavi", lat: 15.8497, lng: 74.4977, rx: 0.28, ry: 0.26, seed: 3, riskScore: "High", totalCrimes: 710, policeStationsCount: 25, activeAlerts: 6, solvedPercentage: 76 },
-  { name: "Dharwad", lat: 15.4589, lng: 75.0078, rx: 0.18, ry: 0.18, seed: 4, riskScore: "Medium", totalCrimes: 490, policeStationsCount: 18, activeAlerts: 3, solvedPercentage: 79 },
-  { name: "Dakshina Kannada", lat: 12.9141, lng: 74.8560, rx: 0.16, ry: 0.18, seed: 5, riskScore: "High", totalCrimes: 640, policeStationsCount: 20, activeAlerts: 5, solvedPercentage: 72 },
-  { name: "Kalaburagi", lat: 17.3297, lng: 76.8343, rx: 0.26, ry: 0.24, seed: 6, riskScore: "Critical", totalCrimes: 880, policeStationsCount: 26, activeAlerts: 9, solvedPercentage: 68 },
-  { name: "Shivamogga", lat: 13.9299, lng: 75.5681, rx: 0.22, ry: 0.22, seed: 7, riskScore: "Medium", totalCrimes: 380, policeStationsCount: 15, activeAlerts: 2, solvedPercentage: 83 },
-  { name: "Ballari", lat: 15.1394, lng: 76.9214, rx: 0.20, ry: 0.18, seed: 8, riskScore: "High", totalCrimes: 520, policeStationsCount: 16, activeAlerts: 4, solvedPercentage: 77 },
-  { name: "Tumakuru", lat: 13.3392, lng: 77.1140, rx: 0.24, ry: 0.22, seed: 9, riskScore: "Medium", totalCrimes: 410, policeStationsCount: 19, activeAlerts: 3, solvedPercentage: 80 },
-  { name: "Chikkamagaluru", lat: 13.3185, lng: 75.7761, rx: 0.20, ry: 0.20, seed: 10, riskScore: "Low", totalCrimes: 220, policeStationsCount: 12, activeAlerts: 1, solvedPercentage: 88 },
-  { name: "Kodagu", lat: 12.4244, lng: 75.7382, rx: 0.15, ry: 0.15, seed: 11, riskScore: "Low", totalCrimes: 140, policeStationsCount: 8, activeAlerts: 0, solvedPercentage: 92 },
-  { name: "Udupi", lat: 13.3409, lng: 74.7421, rx: 0.12, ry: 0.14, seed: 12, riskScore: "Low", totalCrimes: 190, policeStationsCount: 10, activeAlerts: 1, solvedPercentage: 89 },
-  { name: "Uttara Kannada", lat: 14.7937, lng: 74.6853, rx: 0.26, ry: 0.22, seed: 13, riskScore: "Low", totalCrimes: 260, policeStationsCount: 14, activeAlerts: 1, solvedPercentage: 86 },
-  { name: "Bidar", lat: 17.9104, lng: 77.5097, rx: 0.16, ry: 0.16, seed: 14, riskScore: "Medium", totalCrimes: 310, policeStationsCount: 12, activeAlerts: 2, solvedPercentage: 82 },
-  { name: "Vijayapura", lat: 16.8302, lng: 75.7100, rx: 0.24, ry: 0.22, seed: 15, riskScore: "High", totalCrimes: 480, policeStationsCount: 18, activeAlerts: 4, solvedPercentage: 75 }
-] as const;
-
-function generateWarpedPolygon(lat: number, lng: number, rx: number, ry: number, seed: number) {
-  const points: [number, number][] = [];
-  const sides = 8; // octagon boundaries for high fidelity
-  for (let i = 0; i < sides; i++) {
-    const angle = (i * 2 * Math.PI) / sides;
-    // Introduce deterministic variance
-    const variance = 0.85 + Math.sin(seed * 1.5 + i) * 0.15;
-    points.push([
-      lat + Math.sin(angle) * rx * variance,
-      lng + Math.cos(angle) * ry * variance
-    ]);
-  }
-  points.push(points[0]); // close the polygon loop
-  return [points];
+export interface DistrictSpec {
+  name: string;
+  riskScore: KarnatakaDistrictProperties["riskScore"];
+  coordinates: [number, number];
+  population: number;
 }
 
-export const getKarnatakaGeoJSON = (): KarnatakaGeoJSON => {
-  return {
-    type: "FeatureCollection",
-    features: DISTRICT_SPECS.map((spec) => {
-      const polygonCoords = generateWarpedPolygon(spec.lat, spec.lng, spec.rx, spec.ry, spec.seed);
-      // GeoJSON polygon expects [lng, lat] coordinate format
-      const lngLatCoords = polygonCoords.map((ring) =>
-        ring.map((pt) => [pt[1], pt[0]])
-      );
-      return {
-        type: "Feature",
-        properties: {
-          name: spec.name,
-          totalCrimes: spec.totalCrimes,
-          policeStationsCount: spec.policeStationsCount,
-          solvedPercentage: spec.solvedPercentage,
-          activeAlerts: spec.activeAlerts,
-          riskScore: spec.riskScore as any
-        },
-        geometry: {
-          type: "Polygon",
-          coordinates: lngLatCoords
-        }
-      };
-    })
-  };
-};
-
-const CATEGORIES = ["Theft", "Assault", "Narcotics", "Cybercrime", "Burglary"] as const;
-const STATUSES = ["Reported", "Under Investigation", "Resolved"] as const;
-
-const SUBCATEGORIES: Record<string, string[]> = {
-  Theft: ["Chain Snatching", "Vehicle Theft", "Pickpocketing", "Mobile Snatching"],
-  Assault: ["Street Brawl", "Domestic Dispute", "Physical Assault", "Armed Clash"],
-  Narcotics: ["Drug Peddling", "Contraband Possession", "Narcotics Smuggling", "Illegal Warehouse Storage"],
-  Cybercrime: ["Phishing Attack", "Credit Card Fraud", "Ransomware Attack", "Identity Theft"],
-  Burglary: ["Residential Break-in", "Commercial Burgle", "Warehouse Break-in", "Shop Looting"]
-};
-
-export function generateDummyIncidents(count = 180): Incident[] {
-  const incidents: Incident[] = [];
-  
-  // Weights for districts to make crime density realistic
-  const districtWeights = DISTRICT_SPECS.map(d => {
-    if (d.riskScore === "Critical") return { spec: d, weight: 10 };
-    if (d.riskScore === "High") return { spec: d, weight: 6 };
-    if (d.riskScore === "Medium") return { spec: d, weight: 3 };
-    return { spec: d, weight: 1 };
-  });
-
-  const totalWeight = districtWeights.reduce((sum, d) => sum + d.weight, 0);
-
-  let seed = 12345;
-  const rand = () => {
-    const x = Math.sin(seed++) * 10000;
-    return x - Math.floor(x);
-  };
-
-  const pickDistrict = () => {
-    let r = rand() * totalWeight;
-    for (const dw of districtWeights) {
-      r -= dw.weight;
-      if (r <= 0) return dw.spec;
-    }
-    return districtWeights[0].spec;
-  };
-
-  for (let i = 1; i <= count; i++) {
-    const districtSpec = pickDistrict();
-    const cat = CATEGORIES[Math.floor(rand() * CATEGORIES.length)];
-    const subs = SUBCATEGORIES[cat];
-    const subcat = subs[Math.floor(rand() * subs.length)];
-    
-    const sevVal = rand();
-    const severity = sevVal < 0.12 ? "Critical" : sevVal < 0.38 ? "High" : sevVal < 0.72 ? "Medium" : "Low";
-    const status = STATUSES[Math.floor(rand() * STATUSES.length)];
-
-    const angle = rand() * 2 * Math.PI;
-    const distanceFactor = 0.15 + rand() * 0.6; // Keep spacing natural
-    const latOffset = Math.sin(angle) * districtSpec.rx * distanceFactor;
-    const lngOffset = Math.cos(angle) * districtSpec.ry * distanceFactor;
-
-    const lat = districtSpec.lat + latOffset;
-    const lng = districtSpec.lng + lngOffset;
-
-    // Time: within last 180 days relative to July 5, 2026
-    const baseTime = new Date("2026-07-05T21:33:42+05:30").getTime();
-    const daysAgo = rand() * 180;
-    const timestamp = new Date(baseTime - daysAgo * 24 * 60 * 60 * 1000).toISOString();
-
-    const description = `${subcat} event flagged in ${districtSpec.name} sector. Local units dispatched. Action Status: ${status}.`;
-
-    incidents.push({
-      id: `INC-${10000 + i}`,
-      category: cat,
-      subcategory: subcat,
-      severity,
-      lat,
-      lng,
-      timestamp,
-      description,
-      district: districtSpec.name,
-      status
-    });
-  }
-
-  return incidents.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-}
-
-const STATION_NAMES = [
-  { district: "Bengaluru Urban", stations: ["Koramangala Police Station", "Indiranagar Police Station", "Whitefield Police Station", "MG Road Sector Head", "Jayanagar Beat 4"] },
-  { district: "Mysuru", stations: ["Lashkar Division HQ", "Devaraja Police Station", "Vidyaranyapuram Sector Office"] },
-  { district: "Belagavi", stations: ["Khade Bazar HQ", "Belagavi Town Station", "Camp Area Post"] },
-  { district: "Dharwad", stations: ["Hubli Suburban Central", "Dharwad Town Station"] },
-  { district: "Dakshina Kannada", stations: ["Pandeshwar Division HQ", "Kadri East Beat Post"] },
-  { district: "Kalaburagi", stations: ["Chowk Station Office", "University Area Post"] },
-  { district: "Shivamogga", stations: ["Doddapet Central Office", "Tunga Nagar Post"] },
-  { district: "Ballari", stations: ["Brucepet Beat Central", "Cowl Bazar Station"] },
-  { district: "Tumakuru", stations: ["Kyathasandra Police Station", "Tumakuru Town HQ"] }
+export const DISTRICT_SPECS: DistrictSpec[] = [
+  { name: "Bengaluru Urban", riskScore: "Critical", coordinates: [77.5946, 12.9716], population: 9621551 },
+  { name: "Mysuru", riskScore: "High", coordinates: [76.6394, 12.2958], population: 3001127 },
+  { name: "Belagavi", riskScore: "High", coordinates: [74.4977, 15.8497], population: 4779661 },
+  { name: "Dharwad", riskScore: "Medium", coordinates: [75.0078, 15.4589], population: 1847023 },
+  { name: "Dakshina Kannada", riskScore: "High", coordinates: [74.8560, 12.9141], population: 2089649 },
+  { name: "Kalaburagi", riskScore: "Critical", coordinates: [76.8343, 17.3297], population: 2566326 },
+  { name: "Shivamogga", riskScore: "Medium", coordinates: [75.5681, 13.9299], population: 1752753 },
+  { name: "Ballari", riskScore: "High", coordinates: [76.9214, 15.1394], population: 2452595 },
+  { name: "Tumakuru", riskScore: "Medium", coordinates: [77.1140, 13.3392], population: 2678980 },
 ];
 
-export function generatePoliceStations(): PoliceStation[] {
-  const stations: PoliceStation[] = [];
-  let seed = 9999;
-  const rand = () => {
-    const x = Math.sin(seed++) * 10000;
-    return x - Math.floor(x);
-  };
+export function generateDummyIncidents(count: number): Incident[] {
+  const samples = [
+    { category: "Theft", subcategory: "Vehicle Theft", severity: "Critical", status: "Reported", district: "Bengaluru Urban", description: "Multiple thefts reported near transit hubs.", timestamp: "2026-07-05T21:30:00+05:30", lat: 12.9716, lng: 77.5946 },
+    { category: "Drug Trafficking", subcategory: "Distribution", severity: "High", status: "Under Investigation", district: "Mysuru", description: "Suspicious handoff near industrial estate.", timestamp: "2026-07-05T20:45:00+05:30", lat: 12.2958, lng: 76.6394 },
+    { category: "Assault", subcategory: "Public Disturbance", severity: "Medium", status: "Resolved", district: "Belagavi", description: "Local altercation deescalated by patrols.", timestamp: "2026-07-05T19:10:00+05:30", lat: 15.8497, lng: 74.4977 },
+    { category: "Fraud", subcategory: "Online Scam", severity: "Low", status: "Reported", district: "Dharwad", description: "Victim reports repeated financial fraud.", timestamp: "2026-07-04T18:05:00+05:30", lat: 15.4589, lng: 75.0078 },
+    { category: "Burglary", subcategory: "Residential Break-in", severity: "High", status: "Under Investigation", district: "Dakshina Kannada", description: "Multiple residential break-ins reported.", timestamp: "2026-07-03T16:40:00+05:30", lat: 12.9141, lng: 74.8560 },
+  ] as const;
 
-  STATION_NAMES.forEach((entry, idx) => {
-    const spec = DISTRICT_SPECS.find(d => d.name === entry.district);
-    if (!spec) return;
-
-    entry.stations.forEach((name, sIdx) => {
-      const angle = (sIdx * 2 * Math.PI) / entry.stations.length;
-      const lat = spec.lat + Math.sin(angle) * spec.rx * 0.45;
-      const lng = spec.lng + Math.cos(angle) * spec.ry * 0.45;
-
-      const staffCount = Math.floor(30 + rand() * 40);
-      const activePatrols = Math.floor(4 + rand() * 6);
-      const activeCases = Math.floor(12 + rand() * 18);
-      const solvedCases = Math.floor(60 + rand() * 70);
-      const statusList: Array<"Active" | "Standby" | "Patrolling"> = ["Active", "Standby", "Patrolling"];
-      const status = statusList[Math.floor(rand() * statusList.length)];
-
-      const officerNames = ["ACP R. K. Patil", "Inspector Sunitha Rao", "DCP Manoj Kumar", "Inspector H. D. Gowda", "Inspector Priya Sen", "ACP Amit Hegde"];
-      const chief = officerNames[Math.floor(rand() * officerNames.length)];
-
-      stations.push({
-        id: `PS-${100 + idx * 5 + sIdx}`,
-        name,
-        district: entry.district,
-        contact: `+91 80 22${Math.floor(100000 + rand() * 899999)}`,
-        chief,
-        lat,
-        lng,
-        staffCount,
-        activePatrols,
-        activeCases,
-        solvedCases,
-        status
-      });
-    });
+  return Array.from({ length: count }, (_, index) => {
+    const seed = samples[index % samples.length];
+    const offset = index * 0.01;
+    return {
+      id: `INC-${String(index + 1).padStart(3, "0")}`,
+      category: seed.category,
+      subcategory: seed.subcategory,
+      severity: seed.severity,
+      status: seed.status,
+      district: seed.district,
+      description: seed.description,
+      timestamp: new Date(new Date(seed.timestamp).getTime() - index * 60 * 60 * 1000).toISOString(),
+      lat: seed.lat + offset,
+      lng: seed.lng + offset * 0.8,
+    };
   });
+}
 
-  return stations;
+export function generatePoliceStations(): PoliceStation[] {
+  return [
+    { id: "PS-001", name: "Bengaluru Central Police Station", district: "Bengaluru Urban", lat: 12.9716, lng: 77.5946, contact: "080-2222-1111" },
+    { id: "PS-002", name: "Mysuru City Police Station", district: "Mysuru", lat: 12.2958, lng: 76.6394, contact: "0821-222-3333" },
+    { id: "PS-003", name: "Belagavi Rural Police Station", district: "Belagavi", lat: 15.8497, lng: 74.4977, contact: "0831-777-1234" },
+    { id: "PS-004", name: "Dharwad Police Station", district: "Dharwad", lat: 15.4589, lng: 75.0078, contact: "0836-222-5678" },
+  ];
 }

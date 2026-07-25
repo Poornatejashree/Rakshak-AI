@@ -8,6 +8,8 @@ class UserRole(str, enum.Enum):
     ADMIN = "Admin"
     OFFICER = "Officer"
     ANALYST = "Analyst"
+    INVESTIGATOR = "Investigator"
+    SUPERVISOR = "Supervisor"
 
 class User(Base):
     __tablename__ = "users"

@@ -53,19 +53,19 @@ def seed_database():
     db = SessionLocal()
     try:
         default_users = [
-            {"username": "admin", "email": "admin@rakshak.gov", "password": "admin123", "role": UserRole.ADMIN.value},
-            {"username": "investigator", "email": "investigator@rakshak.gov", "password": "investigator123", "role": UserRole.INVESTIGATOR.value},
-            {"username": "analyst", "email": "analyst@rakshak.gov", "password": "analyst123", "role": UserRole.ANALYST.value},
-            {"username": "supervisor", "email": "supervisor@rakshak.gov", "password": "supervisor123", "role": UserRole.SUPERVISOR.value},
+            {"full_name": "admin", "email": "admin@rakshak.gov", "password": "admin123", "role": UserRole.ADMIN.value},
+            {"full_name": "investigator", "email": "investigator@rakshak.gov", "password": "investigator123", "role": UserRole.INVESTIGATOR.value},
+            {"full_name": "analyst", "email": "analyst@rakshak.gov", "password": "analyst123", "role": UserRole.ANALYST.value},
+            {"full_name": "supervisor", "email": "supervisor@rakshak.gov", "password": "supervisor123", "role": UserRole.SUPERVISOR.value},
         ]
         
         for user_data in default_users:
-            exists = db.query(User).filter(User.username == user_data["username"]).first()
+            exists = db.query(User).filter(User.email == user_data["email"]).first()
             if not exists:
                 user = User(
-                    username=user_data["username"],
+                    full_name=user_data["full_name"],
                     email=user_data["email"],
-                    hashed_password=get_password_hash(user_data["password"]),
+                    password_hash=get_password_hash(user_data["password"]),
                     role=user_data["role"],
                     is_active=True
                 )

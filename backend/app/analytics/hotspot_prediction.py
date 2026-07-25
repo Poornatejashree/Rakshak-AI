@@ -1,4 +1,8 @@
-import xgboost as xgb
+try:
+    import xgboost as xgb
+except ModuleNotFoundError:  # pragma: no cover - exercised when optional dependency is absent
+    xgb = None
+
 import pandas as pd
 import numpy as np
 from datetime import datetime
@@ -7,13 +11,15 @@ from typing import List, Dict, Any, Tuple
 class CrimeHotspotPredictor:
     def __init__(self):
         # Lightweight config to ensure quick training and execution
-        self.model = xgb.XGBClassifier(
-            max_depth=3,
-            n_estimators=10,
-            learning_rate=0.1,
-            eval_metric="logloss"
-        )
+        self.model = None
         self.trained = False
+        if xgb is not None:
+            self.model = xgb.XGBClassifier(
+                max_depth=3,
+                n_estimators=10,
+                learning_rate=0.1,
+                eval_metric="logloss"
+            )
 
     def prepare_data(self, incidents: List[Dict[str, Any]]) -> Tuple[pd.DataFrame, np.ndarray]:
         """
@@ -45,6 +51,10 @@ class CrimeHotspotPredictor:
         """
         Trains the XGBoost classifier on incident history.
         """
+        if xgb is None or self.model is None:
+            self.trained = False
+            return False
+
         X, y = self.prepare_data(incidents)
         if X.empty or len(np.unique(y)) < 2:
             self.trained = False
@@ -58,7 +68,7 @@ class CrimeHotspotPredictor:
         """
         Predicts the probability of a hotspot occurring.
         """
-        if not self.trained:
+        if not self.trained or self.model is None:
             # Static fallback matching typical distribution
             base = 0.25
             if category_id in [1, 5]:  # Homicide or Narcotics
@@ -77,8 +87,20 @@ class CrimeHotspotPredictor:
             "longitude": longitude
         }])
 
-        prob = self.model.predict_proba(X_pred)[0][1]
-        return float(prob)
+        try:
+            prob = self.model.predict_proba(X_pred)[0][1]
+            return float(prob)
+        except Exception:
+            self.trained = False
+            return self.predict_hotspot_probability(
+                hour,
+                day_of_week,
+                month,
+                category_id,
+                district_id,
+                latitude,
+                longitude,
+            )
 
     def get_feature_importance(self) -> Dict[str, float]:
         """
@@ -98,7 +120,7 @@ class CrimeHotspotPredictor:
         }
         
         importances = {}
-        if self.trained:
+        if self.trained and self.model is not None:
             try:
                 # Read importance weights from the fitted model
                 raw_importances = self.model.feature_importances_
