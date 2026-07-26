@@ -26,6 +26,7 @@ interface Incident {
     address?: string;
     coordinates?: [number, number];
   } | string;
+  coordinates?: [number, number];
 }
 
 interface IncidentGlobeProps {
@@ -73,6 +74,9 @@ const globeRadius = 100;
 const initialPointOfView = { lat: 15.3173, lng: 75.7139, altitude: 1.8 };
 
 const getIncidentCoordinates = (incident: Incident) => {
+  if (incident.coordinates) {
+    return incident.coordinates;
+  }
   if (typeof incident.location === "object" && incident.location && "coordinates" in incident.location && incident.location.coordinates) {
     return incident.location.coordinates;
   }
@@ -149,6 +153,13 @@ function GlobeCanvasComponent({
   const autoRotateRef = useRef(true);
   const targetPositionRef = useRef<THREE.Vector3 | null>(null);
   const targetLookAtRef = useRef<THREE.Vector3 | null>(null);
+  const selectedLabelRef = useRef<CSS2DObject | null>(null);
+
+  const stopAutoRotate = useCallback(() => {
+    autoRotateRef.current = false;
+    if (controlsRef.current) controlsRef.current.autoRotate = false;
+    lastInteractionRef.current = Date.now();
+  }, []);
   const currentRegionRef = useRef(region);
   const markersRef = useRef<Map<string, HTMLDivElement>>(new Map<string, HTMLDivElement>());
   const labelObjectsRef = useRef<Map<string, CSS2DObject>>(new Map<string, CSS2DObject>());
@@ -204,7 +215,7 @@ function GlobeCanvasComponent({
     controls.maxDistance = 500;
     controls.maxPolarAngle = Math.PI / 2 - 0.01;
     controls.minPolarAngle = 0.01;
-    controls.autoRotate = false;
+    controls.autoRotate = true;
     controls.autoRotateSpeed = 0.3;
     controls.enableDamping = true;
     controlsRef.current = controls;
@@ -212,14 +223,15 @@ function GlobeCanvasComponent({
     controls.addEventListener("start", () => {
       isInteractingRef.current = true;
       lastInteractionRef.current = Date.now();
-      autoRotateRef.current = false;
-      if (controlsRef.current) controlsRef.current.autoRotate = false;
+      stopAutoRotate();
     });
 
     controls.addEventListener("end", () => {
       isInteractingRef.current = false;
       lastInteractionRef.current = Date.now();
     });
+
+    container.addEventListener("pointerdown", stopAutoRotate);
 
     const labelRenderer = new CSS2DRenderer();
     labelRenderer.setSize(width, height);
@@ -605,6 +617,7 @@ function GlobeCanvasComponent({
     focusRegion(region);
 
     return () => {
+      container.removeEventListener("pointerdown", stopAutoRotate);
       resizeObserver.disconnect();
       if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
       rendererRef.current?.dispose();
@@ -626,6 +639,51 @@ function GlobeCanvasComponent({
     const cleanup = initGlobe();
     return cleanup;
   }, [initGlobe]);
+
+  useEffect(() => {
+    if (!sceneRef.current) return;
+    if (selectedLabelRef.current) {
+      sceneRef.current.remove(selectedLabelRef.current);
+      selectedLabelRef.current = null;
+    }
+    if (selectedIncident) {
+      const coordinates = getIncidentCoordinates(selectedIncident);
+      if (coordinates) {
+        const [lng, lat] = coordinates;
+        const div = document.createElement("div");
+        div.className = "selected-incident-label";
+        div.style.cssText = `
+          background: rgba(8, 15, 30, 0.95);
+          color: #fff;
+          padding: 8px 12px;
+          border-radius: 14px;
+          border: 1px solid rgba(96, 165, 250, 0.35);
+          box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 12px;
+          white-space: nowrap;
+          pointer-events: none;
+        `;
+        div.innerHTML = `
+          <strong style="display:block; margin-bottom:4px;">${selectedIncident.title ?? selectedIncident.type ?? "Incident"}</strong>
+          <span style="display:block; opacity:0.8; font-size:11px;">${getIncidentLocationLabel(selectedIncident) ?? `${lat.toFixed(2)}, ${lng.toFixed(2)}`}</span>
+        `;
+
+        const label = new CSS2DObject(div);
+        label.position.copy(getSpherePosition(lat, lng, globeRadius + 2.5));
+        sceneRef.current.add(label);
+        selectedLabelRef.current = label;
+      }
+      focusIncidentLocation(selectedIncident);
+    }
+
+    return () => {
+      if (selectedLabelRef.current) {
+        sceneRef.current?.remove(selectedLabelRef.current);
+        selectedLabelRef.current = null;
+      }
+    };
+  }, [selectedIncident, incidents]);
 
   useEffect(() => {
     if (globeInstance.current && incidents.length > 0) {
@@ -686,6 +744,7 @@ function GlobeCanvasComponent({
           
           div.querySelector(".marker-core")?.addEventListener("click", (e) => {
             e.stopPropagation();
+            stopAutoRotate();
             onIncidentSelect(incident);
           });
           
@@ -746,6 +805,21 @@ function GlobeCanvasComponent({
       autoRotateRef.current = false;
       lastInteractionRef.current = Date.now();
     }
+  }, []);
+
+  const focusIncidentLocation = useCallback((incident: Incident) => {
+    const coordinates = getIncidentCoordinates(incident);
+    if (!coordinates || !cameraRef.current || !controlsRef.current) return;
+    const [lng, lat] = coordinates;
+    const pointOnGlobe = getSpherePosition(lat, lng, globeRadius);
+    const cameraTarget = pointOnGlobe.clone();
+    const cameraPosition = pointOnGlobe.clone().multiplyScalar(1.6);
+
+    targetPositionRef.current = cameraPosition;
+    targetLookAtRef.current = cameraTarget;
+    controlsRef.current.target.copy(cameraTarget);
+    autoRotateRef.current = false;
+    lastInteractionRef.current = Date.now();
   }, []);
 
   const handleToggleRotation = useCallback(() => {
@@ -872,6 +946,12 @@ export function IncidentGlobe({
   }, []);
 
   const globeControlsRef = useRef<GlobeControlsApi | null>(null);
+
+  useEffect(() => {
+    if (selectedIncident) {
+      setShowRightPanel(true);
+    }
+  }, [selectedIncident]);
 
   const handleResetView = useCallback(() => {
     globeControlsRef.current?.resetView();

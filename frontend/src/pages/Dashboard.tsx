@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect } from "react";
+import React, { lazy, Suspense, useState, useEffect, useCallback } from "react";
 import { useAuth } from "../context/AuthContext";
 import {
   AlertTriangle,
@@ -104,6 +104,8 @@ interface IncidentRow {
   id: string;
   type: string;
   location: string;
+  coordinates?: [number, number];
+  description?: string;
   severity: "critical" | "high" | "medium" | "low";
   status: "active" | "investigating" | "resolved" | "pending";
   time: string;
@@ -120,12 +122,12 @@ interface HotspotData {
 }
 
 const mockIncidents: IncidentRow[] = [
-  { id: "INC-2024-0892", type: "Armed Robbery", location: "Downtown Sector 7", severity: "critical", status: "active", time: "2 min ago", assignedTo: "Det. Sarah Chen" },
-  { id: "INC-2024-0891", type: "Drug Trafficking", location: "Harbor District", severity: "high", status: "investigating", time: "15 min ago", assignedTo: "Agent M. Rodriguez" },
-  { id: "INC-2024-0890", type: "Cybercrime", location: "Financial District", severity: "high", status: "active", time: "42 min ago", assignedTo: "Cyber Unit Alpha" },
-  { id: "INC-2024-0889", type: "Assault", location: "Riverside Park", severity: "medium", status: "pending", time: "1 hour ago" },
-  { id: "INC-2024-0888", type: "Burglary", location: "Residential Zone 4", severity: "medium", status: "resolved", time: "2 hours ago", assignedTo: "Officer J. Park" },
-  { id: "INC-2024-0887", type: "Fraud", location: "Commercial District", severity: "low", status: "resolved", time: "3 hours ago", assignedTo: "Det. K. Williams" },
+  { id: "INC-2024-0892", type: "Armed Robbery", location: "Downtown Sector 7", coordinates: [77.5946, 12.9716], severity: "critical", status: "active", time: "2 min ago", assignedTo: "Det. Sarah Chen", description: "Rapid armed robbery response in the downtown core." },
+  { id: "INC-2024-0891", type: "Drug Trafficking", location: "Harbor District", coordinates: [74.8560, 12.9141], severity: "high", status: "investigating", time: "15 min ago", assignedTo: "Agent M. Rodriguez", description: "Ongoing maritime narcotics interdiction near the port." },
+  { id: "INC-2024-0890", type: "Cybercrime", location: "Financial District", coordinates: [76.6394, 12.2958], severity: "high", status: "active", time: "42 min ago", assignedTo: "Cyber Unit Alpha", description: "High-priority fraud and intrusion investigation." },
+  { id: "INC-2024-0889", type: "Assault", location: "Riverside Park", coordinates: [75.5681, 13.9299], severity: "medium", status: "pending", time: "1 hour ago", description: "Field officers are en route to the incident scene." },
+  { id: "INC-2024-0888", type: "Burglary", location: "Residential Zone 4", coordinates: [77.1010, 13.3409], severity: "medium", status: "resolved", time: "2 hours ago", assignedTo: "Officer J. Park", description: "Suspect apprehended after perimeter sweep." },
+  { id: "INC-2024-0887", type: "Fraud", location: "Commercial District", coordinates: [74.4977, 15.8497], severity: "low", status: "resolved", time: "3 hours ago", assignedTo: "Det. K. Williams", description: "Case closed with minimal risk to civilians." },
 ];
 
 const mockHotspots: HotspotData[] = [
@@ -157,6 +159,11 @@ export const Dashboard: React.FC = () => {
   const [filterSeverity, setFilterSeverity] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedIncident, setSelectedIncident] = useState<IncidentRow | null>(null);
+
+  const handleIncidentSelect = useCallback((incident: any | null) => {
+    setSelectedIncident(incident as IncidentRow | null);
+  }, []);
 
   // Simulate loading
   useEffect(() => {
@@ -167,12 +174,19 @@ export const Dashboard: React.FC = () => {
   const filteredIncidents = mockIncidents.filter((incident) => {
     const matchesSeverity = filterSeverity === "all" || incident.severity === filterSeverity;
     const matchesStatus = filterStatus === "all" || incident.status === filterStatus;
+    const locationLabel = incident.location || "";
     const matchesSearch = searchQuery === "" || 
       incident.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
       incident.type.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      incident.location.toLowerCase().includes(searchQuery.toLowerCase());
+      locationLabel.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesSeverity && matchesStatus && matchesSearch;
   });
+
+  useEffect(() => {
+    if (selectedIncident && !filteredIncidents.some((incident) => incident.id === selectedIncident.id)) {
+      setSelectedIncident(null);
+    }
+  }, [filteredIncidents, selectedIncident]);
 
   const stats = [
     {
@@ -370,12 +384,15 @@ export const Dashboard: React.FC = () => {
                   {filteredIncidents.map((incident, index) => {
                     const severity = severityConfig[incident.severity];
                     const status = statusConfig[incident.status];
+                    const isSelected = selectedIncident?.id === incident.id;
                     return (
-                      <div
+                      <button
                         key={incident.id}
-                        className={`p-4 hover:bg-slate-800/30 transition-colors flex items-center gap-4 animate-slide-up ${
-                          incident.severity === "critical" ? "bg-rose-500/5 border-l-4 border-rose-500" : ""
-                        }`}
+                        type="button"
+                        onClick={() => handleIncidentSelect(incident)}
+                        className={`w-full text-left p-4 transition-colors flex items-center gap-4 animate-slide-up ${
+                          isSelected ? "bg-slate-800/60 border-l-4 border-sky-500/40" : "hover:bg-slate-800/30"
+                        } ${incident.severity === "critical" ? "bg-rose-500/5 border-l-4 border-rose-500" : ""}`}
                         style={{ animationDelay: `${index * 50}ms` }}
                       >
                         <div className={`p-2 rounded-lg ${severity.color} border ${severity.color.replace("bg-", "border-").replace("/10", "/30")} flex-shrink-0`}>
@@ -422,7 +439,7 @@ export const Dashboard: React.FC = () => {
                             </Tooltip>
                           </TooltipProvider>
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                   {filteredIncidents.length === 0 && (
@@ -468,7 +485,11 @@ export const Dashboard: React.FC = () => {
             </CardHeader>
             <CardContent className="p-0">
               <Suspense fallback={<Skeleton className="h-[600px] w-full rounded-none" />}>
-                <IncidentGlobe incidents={filteredIncidents} />
+                <IncidentGlobe
+                  incidents={filteredIncidents}
+                  selectedIncident={selectedIncident}
+                  onIncidentSelect={handleIncidentSelect}
+                />
               </Suspense>
             </CardContent>
           </Card>
