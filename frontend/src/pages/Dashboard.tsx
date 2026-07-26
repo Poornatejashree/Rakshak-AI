@@ -19,6 +19,7 @@ import {
   MoreHorizontal,
   Search,
   FileSpreadsheet,
+  Globe as GlobeIcon,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
@@ -122,20 +123,20 @@ interface HotspotData {
 }
 
 const mockIncidents: IncidentRow[] = [
-  { id: "INC-2024-0892", type: "Armed Robbery", location: "Downtown Sector 7", coordinates: [77.5946, 12.9716], severity: "critical", status: "active", time: "2 min ago", assignedTo: "Det. Sarah Chen", description: "Rapid armed robbery response in the downtown core." },
-  { id: "INC-2024-0891", type: "Drug Trafficking", location: "Harbor District", coordinates: [74.8560, 12.9141], severity: "high", status: "investigating", time: "15 min ago", assignedTo: "Agent M. Rodriguez", description: "Ongoing maritime narcotics interdiction near the port." },
-  { id: "INC-2024-0890", type: "Cybercrime", location: "Financial District", coordinates: [76.6394, 12.2958], severity: "high", status: "active", time: "42 min ago", assignedTo: "Cyber Unit Alpha", description: "High-priority fraud and intrusion investigation." },
-  { id: "INC-2024-0889", type: "Assault", location: "Riverside Park", coordinates: [75.5681, 13.9299], severity: "medium", status: "pending", time: "1 hour ago", description: "Field officers are en route to the incident scene." },
-  { id: "INC-2024-0888", type: "Burglary", location: "Residential Zone 4", coordinates: [77.1010, 13.3409], severity: "medium", status: "resolved", time: "2 hours ago", assignedTo: "Officer J. Park", description: "Suspect apprehended after perimeter sweep." },
-  { id: "INC-2024-0887", type: "Fraud", location: "Commercial District", coordinates: [74.4977, 15.8497], severity: "low", status: "resolved", time: "3 hours ago", assignedTo: "Det. K. Williams", description: "Case closed with minimal risk to civilians." },
+  { id: "INC-2024-0892", type: "Armed Robbery", location: "Bengaluru Urban Sector 7", coordinates: [77.5946, 12.9716], severity: "critical", status: "active", time: "2 min ago", assignedTo: "Det. Sarah Chen", description: "Rapid armed robbery response in the downtown core." },
+  { id: "INC-2024-0891", type: "Drug Trafficking", location: "Mangaluru Harbor District", coordinates: [74.8560, 12.9141], severity: "high", status: "investigating", time: "15 min ago", assignedTo: "Agent M. Rodriguez", description: "Ongoing maritime narcotics interdiction near the port." },
+  { id: "INC-2024-0890", type: "Cybercrime", location: "Mysuru Tech Zone", coordinates: [76.6394, 12.2958], severity: "high", status: "active", time: "42 min ago", assignedTo: "Cyber Unit Alpha", description: "High-priority fraud and intrusion investigation." },
+  { id: "INC-2024-0889", type: "Assault", location: "Shivamogga Sector", coordinates: [75.5681, 13.9299], severity: "medium", status: "pending", time: "1 hour ago", description: "Field officers are en route to the incident scene." },
+  { id: "INC-2024-0888", type: "Burglary", location: "Tumakuru Zone 4", coordinates: [77.1010, 13.3409], severity: "medium", status: "resolved", time: "2 hours ago", assignedTo: "Officer J. Park", description: "Suspect apprehended after perimeter sweep." },
+  { id: "INC-2024-0887", type: "Fraud", location: "Belagavi Base", coordinates: [74.4977, 15.8497], severity: "low", status: "resolved", time: "3 hours ago", assignedTo: "Det. K. Williams", description: "Case closed with minimal risk to civilians." },
 ];
 
 const mockHotspots: HotspotData[] = [
-  { id: "HS-001", name: "Downtown Core", riskScore: 94, incidents: 23, trend: "up", coordinates: [-74.006, 40.7128] },
-  { id: "HS-002", name: "Harbor District", riskScore: 87, incidents: 18, trend: "up", coordinates: [-74.0445, 40.6892] },
-  { id: "HS-003", name: "Financial District", riskScore: 82, incidents: 15, trend: "stable", coordinates: [-74.0134, 40.7056] },
-  { id: "HS-004", name: "Riverside Park", riskScore: 76, incidents: 12, trend: "down", coordinates: [-73.9712, 40.7831] },
-  { id: "HS-005", name: "Residential Zone 4", riskScore: 71, incidents: 9, trend: "down", coordinates: [-73.9557, 40.772] },
+  { id: "HS-001", name: "Bengaluru Urban Sector", riskScore: 94, incidents: 23, trend: "up", coordinates: [77.5946, 12.9716] },
+  { id: "HS-002", name: "Mangaluru Port Zone", riskScore: 87, incidents: 18, trend: "up", coordinates: [74.8560, 12.9141] },
+  { id: "HS-003", name: "Mysuru Hub", riskScore: 82, incidents: 15, trend: "stable", coordinates: [76.6394, 12.2958] },
+  { id: "HS-004", name: "Belagavi Sector", riskScore: 76, incidents: 12, trend: "down", coordinates: [74.4977, 15.8497] },
+  { id: "HS-005", name: "Dharwad Center", riskScore: 71, incidents: 9, trend: "down", coordinates: [75.0078, 15.4589] },
 ];
 
 const severityConfig = {
@@ -236,11 +237,12 @@ export const Dashboard: React.FC = () => {
       {/* Page Header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl lg:text-3xl font-bold tracking-tight text-slate-100">
-            Command Dashboard
+          <h1 className="font-display text-2xl lg:text-3xl font-bold tracking-tight text-slate-100 flex items-center gap-3">
+            <GlobeIcon className="w-7 h-7 text-cyan-400" />
+            Karnataka EOC Command Dashboard
           </h1>
           <p className="text-slate-400 text-sm mt-1 font-mono">
-            Real-time intelligence overview • {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            Real-time geospatial intelligence • {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
@@ -283,11 +285,42 @@ export const Dashboard: React.FC = () => {
         ))}
       </div>
 
-      {/* Main Content Grid */}
+      {/* HERO COMMAND CENTER: 3D GLOBE EOC (FULL WIDTH HERO SECTION) */}
+      <Card className="bg-slate-950 border-cyan-500/30 overflow-hidden shadow-2xl">
+        <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-slate-800/80 bg-slate-900/40">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-cyan-500/10 rounded-lg border border-cyan-500/20">
+              <Target className="w-5 h-5 text-cyan-400" />
+            </div>
+            <div>
+              <CardTitle className="font-mono text-base font-bold text-cyan-300 tracking-wider uppercase">
+                3D KARNATAKA GEOSPATIAL COMMAND CENTER
+              </CardTitle>
+              <p className="text-[10px] text-slate-400 font-mono uppercase tracking-wider">
+                Level of Detail (LOD) Interactive GIS Operations Deck
+              </p>
+            </div>
+          </div>
+          <Badge variant="outline" className="bg-emerald-500/10 text-emerald-400 border-emerald-500/30 font-mono">
+            60 FPS GIS ACTIVE
+          </Badge>
+        </CardHeader>
+        <CardContent className="p-0 h-[680px] relative">
+          <Suspense fallback={<Skeleton className="h-[680px] w-full rounded-none" />}>
+            <IncidentGlobe
+              incidents={filteredIncidents}
+              selectedIncident={selectedIncident}
+              onIncidentSelect={handleIncidentSelect}
+              className="w-full h-full"
+            />
+          </Suspense>
+        </CardContent>
+      </Card>
+
+      {/* Secondary Content Grid: Live Feed & Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column - Incidents */}
+        {/* Left Column - Incidents Feed */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Live Incidents Feed */}
           <Card className="bg-slate-900/50 border-slate-800 overflow-hidden">
             <CardHeader className="flex flex-row items-center justify-between pb-4 border-b border-slate-800">
               <div className="flex items-center gap-3">
@@ -463,37 +496,8 @@ export const Dashboard: React.FC = () => {
           </Card>
         </div>
 
-        {/* Right Column - Hotspots & Quick Actions */}
+        {/* Right Column - Quick Actions & Status */}
         <div className="space-y-6">
-          {/* Crime Hotspots */}
-          <Card className="bg-slate-900/50 border-slate-800 overflow-hidden">
-            <CardHeader className="flex flex-row items-center justify-between pb-4 border-b border-slate-800">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-amber-500/10 rounded-lg border border-amber-500/20">
-                  <Target className="w-5 h-5 text-amber-400" />
-                </div>
-                <div>
-                  <CardTitle className="font-display text-lg">Incident Globe</CardTitle>
-                  <p className="text-[10px] text-slate-500 font-mono uppercase tracking-wider">
-                    Live geospatial intelligence
-                  </p>
-                </div>
-              </div>
-              <Badge variant="outline" className="bg-sky-500/10 text-sky-400 border-sky-500/30">
-                Live
-              </Badge>
-            </CardHeader>
-            <CardContent className="p-0">
-              <Suspense fallback={<Skeleton className="h-[600px] w-full rounded-none" />}>
-                <IncidentGlobe
-                  incidents={filteredIncidents}
-                  selectedIncident={selectedIncident}
-                  onIncidentSelect={handleIncidentSelect}
-                />
-              </Suspense>
-            </CardContent>
-          </Card>
-
           {/* Quick Actions */}
           <Card className="bg-slate-900/50 border-slate-800">
             <CardHeader className="pb-4 border-b border-slate-800">
