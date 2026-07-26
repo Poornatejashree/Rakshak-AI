@@ -45,11 +45,12 @@ def seed_all():
 
 
         print("Seeding Districts (10)...")
+        ka_districts = ["Bengaluru Urban", "Mysuru", "Belagavi", "Dharwad", "Dakshina Kannada", "Kalaburagi", "Shivamogga", "Ballari", "Tumakuru", "Udupi"]
         districts = []
         for i in range(1, 11):
             d = District(
-                district_name=f"District {i}",
-                state="Delhi NCR"
+                district_name=ka_districts[i - 1],
+                state="Karnataka"
             )
             db.add(d)
             districts.append(d)
@@ -60,11 +61,11 @@ def seed_all():
         for i in range(1, 21):
             dist = districts[(i - 1) % 10]
             ps = PoliceStation(
-                station_name=f"Station Code Office {i}",
+                station_name=f"{dist.district_name} Police Station {i}",
                 district_id=dist.district_id,
                 station_code=f"PS-CODE-{i:03d}",
-                latitude=28.5 + (i * 0.01),
-                longitude=77.1 + (i * 0.01),
+                latitude=12.9 + (i * 0.01),
+                longitude=77.5 + (i * 0.01),
                 contact_number=f"+91 98765 432{i:02d}"
             )
             db.add(ps)
@@ -113,9 +114,9 @@ def seed_all():
             dist = districts[(i - 1) % 10]
             station = stations[(i - 1) % 20]
             loc = CrimeLocation(
-                address=f"Street No {i}, Block {i}, Sector {i}",
-                latitude=28.5 + (i * 0.005),
-                longitude=77.1 + (i * 0.005),
+                address=f"Street No {i}, Block {i}, {dist.district_name}",
+                latitude=12.9 + (i * 0.005),
+                longitude=77.5 + (i * 0.005),
                 district_id=dist.district_id,
                 police_station_id=station.station_id
             )
@@ -237,7 +238,7 @@ def seed_all():
             fir = firs[(i - 1) % 50]
             veh = Vehicle(
                 fir_id=fir.fir_id,
-                registration_number=f"DL-{i:02d}-AB-{i:04d}",
+                registration_number=f"KA-{i:02d}-AB-{i:04d}",
                 vehicle_type=vehicle_types[i % len(vehicle_types)],
                 brand="Hyundai" if i % 2 == 0 else "Maruti",
                 model=f"Model {i}",

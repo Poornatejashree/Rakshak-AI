@@ -75,13 +75,13 @@ def get_crime_trends(
 @router.get("/hotspots")
 def get_hotspots(current_user: User = Depends(get_current_user)):
     """Provides coordinates, radius, and risk scores for Leaflet Maps."""
-    # Centered around a generic urban intelligence zone (e.g. 28.6139, 77.2090 for Delhi/New Delhi context, or similar)
+    # Centered around Karnataka urban intelligence zones (Bengaluru & Mysuru)
     return [
-        {"id": 1, "lat": 28.6139, "lng": 77.2090, "intensity": 0.85, "label": "Connaught Place (Commercial Theft Hub)", "riskScore": "High", "incidents": 42},
-        {"id": 2, "lat": 28.6250, "lng": 77.2200, "intensity": 0.92, "label": "Metro Station Zone (Pickpocketing & Assault)", "riskScore": "Critical", "incidents": 68},
-        {"id": 3, "lat": 28.5950, "lng": 77.1950, "intensity": 0.50, "label": "South Extension Ring Road (Vehicle Hijack Risk)", "riskScore": "Medium", "incidents": 23},
-        {"id": 4, "lat": 28.6400, "lng": 77.1700, "intensity": 0.70, "label": "Industrial Area B (Warehouse Burglaries)", "riskScore": "High", "incidents": 35},
-        {"id": 5, "lat": 28.5600, "lng": 77.2500, "intensity": 0.35, "label": "District Border Point (Narcotics Traffic Route)", "riskScore": "Low", "incidents": 12}
+        {"id": 1, "lat": 12.9750, "lng": 77.6080, "intensity": 0.85, "label": "MG Road & Brigade Road (Commercial Theft Hub)", "riskScore": "High", "incidents": 42},
+        {"id": 2, "lat": 12.9780, "lng": 77.5720, "intensity": 0.92, "label": "Majestic Station Terminal (Pickpocketing & Assault)", "riskScore": "Critical", "incidents": 68},
+        {"id": 3, "lat": 12.9270, "lng": 77.6810, "intensity": 0.50, "label": "Outer Ring Road Tech Corridor (Cyber Crime Zone)", "riskScore": "Medium", "incidents": 23},
+        {"id": 4, "lat": 12.8350, "lng": 77.6650, "intensity": 0.70, "label": "Electronic City Industrial Area (Warehouse Burglaries)", "riskScore": "High", "incidents": 35},
+        {"id": 5, "lat": 12.2958, "lng": 76.6394, "intensity": 0.35, "label": "Mysuru Interstate Route (Narcotics Traffic Checkpoint)", "riskScore": "Low", "incidents": 12}
     ]
 
 @router.get("/criminal-network")

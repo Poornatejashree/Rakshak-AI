@@ -205,9 +205,9 @@ def get_hotspots(
     locs = db.query(CrimeLocation).filter(CrimeLocation.is_active == True).limit(20).all()
     if not locs:
         return [
-            {"id": 1, "lat": 28.6139, "lng": 77.2090, "intensity": 0.85, "label": "Connaught Place (Commercial Theft Hub)", "riskScore": "High", "incidents": 42},
-            {"id": 2, "lat": 28.6250, "lng": 77.2200, "intensity": 0.92, "label": "Metro Station Zone (Pickpocketing & Assault)", "riskScore": "Critical", "incidents": 68},
-            {"id": 3, "lat": 28.5950, "lng": 77.1950, "intensity": 0.50, "label": "South Extension Ring Road (Vehicle Hijack Risk)", "riskScore": "Medium", "incidents": 23}
+            {"id": 1, "lat": 12.9750, "lng": 77.6080, "intensity": 0.85, "label": "MG Road & Brigade Road (Commercial Theft Hub)", "riskScore": "High", "incidents": 42},
+            {"id": 2, "lat": 12.9780, "lng": 77.5720, "intensity": 0.92, "label": "Majestic Station Terminal (Pickpocketing & Assault)", "riskScore": "Critical", "incidents": 68},
+            {"id": 3, "lat": 12.9270, "lng": 77.6810, "intensity": 0.50, "label": "Outer Ring Road Tech Corridor (Cyber Crime Zone)", "riskScore": "Medium", "incidents": 23}
         ]
 
     locs_dicts = [{"location_id": l.location_id, "address": l.address, "latitude": l.latitude, "longitude": l.longitude} for l in locs]
