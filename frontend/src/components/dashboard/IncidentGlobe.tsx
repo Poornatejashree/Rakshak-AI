@@ -552,6 +552,8 @@ function GlobeCanvasComponent({
         if (currentPos.distanceTo(target) < 0.4 && currentTarget.distanceTo(lookAtTarget) < 0.01) {
           targetPositionRef.current = null;
           targetLookAtRef.current = null;
+          // Resume autorotation after camera animation completes
+          autoRotateRef.current = true;
         }
       }
 
