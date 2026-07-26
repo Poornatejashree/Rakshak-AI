@@ -1,13 +1,16 @@
 import axios from "axios";
 
+// Target Render API backend with fallback to /api prefix
+const API_BASE_URL = import.meta.env.VITE_API_URL || "https://rakshak-ai-1-n313.onrender.com/api";
+
 const api = axios.create({
-  baseURL: "/api",
+  baseURL: API_BASE_URL,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// Intercept requests to inject the bearer token
+// Intercept requests to inject bearer token
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
@@ -17,22 +20,6 @@ api.interceptors.request.use(
     return config;
   },
   (error) => {
-    return Promise.reject(error);
-  }
-);
-
-// Intercept responses to handle auth failures
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response && error.response.status === 401) {
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
-      // If we are not already on the login page, redirect
-      if (!window.location.pathname.endsWith("/login")) {
-        window.location.href = "/login";
-      }
-    }
     return Promise.reject(error);
   }
 );

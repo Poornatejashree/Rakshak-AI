@@ -24,6 +24,11 @@ build/
 .vite/
 coverage/
 
+# Archives & Large Files
+*.zip
+*.tar.gz
+*.7z
+
 # Docker
 *.log
 
