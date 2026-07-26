@@ -74,7 +74,7 @@ export function GlobeScene({ incidents, className }: GlobeSceneProps) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setClearColor(0x020617, 1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 0.85;
 
     renderer.domElement.style.position = "absolute";
     renderer.domElement.style.top = "0";

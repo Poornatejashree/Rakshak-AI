@@ -10,11 +10,11 @@ export function createEarthMesh(): { mesh: THREE.Mesh; lightsGroup: THREE.Group 
   const geometry = new THREE.SphereGeometry(GLOBE_RADIUS, 128, 128);
   const textureLoader = new THREE.TextureLoader();
 
-  // MeshPhongMaterial with balanced specular ocean shine and rich color contrast
+  // MeshPhongMaterial with slightly darker, rich contrast surface tuning
   const earthMaterial = new THREE.MeshPhongMaterial({
-    shininess: 30,
-    specular: new THREE.Color(0x3388ff), // Subdued ocean specular reflection
-    bumpScale: 0.04,                     // Natural terrain depth
+    shininess: 20,
+    specular: new THREE.Color(0x2266cc), // Deep subtle ocean specular reflection
+    bumpScale: 0.04,
   });
 
   // 1. High-Resolution Blue Marble Surface Texture
@@ -36,7 +36,7 @@ export function createEarthMesh(): { mesh: THREE.Mesh; lightsGroup: THREE.Group 
     texture.anisotropy = 16;
     earthMaterial.emissiveMap = texture;
     earthMaterial.emissive = new THREE.Color(0xffaa22);
-    earthMaterial.emissiveIntensity = 0.25;
+    earthMaterial.emissiveIntensity = 0.3;
     earthMaterial.needsUpdate = true;
   });
 
@@ -50,21 +50,21 @@ export function createEarthMesh(): { mesh: THREE.Mesh; lightsGroup: THREE.Group 
   const earthMesh = new THREE.Mesh(geometry, earthMaterial);
   earthMesh.name = "EarthMesh";
 
-  // Balanced Lighting Rig for Rich Contrast & Natural Colors (No Overexposure)
+  // Lighting setup for slightly darker, cinematic deep-space contrast
   const lightsGroup = new THREE.Group();
 
-  // 1. Front Key Sunlight
-  const sunLight = new THREE.DirectionalLight(0xffffff, 1.1);
+  // 1. Key Sunlight
+  const sunLight = new THREE.DirectionalLight(0xffffff, 0.85);
   sunLight.position.set(100, 80, 200);
   sunLight.castShadow = true;
   lightsGroup.add(sunLight);
 
-  // 2. Soft Ambient Fill Light
-  const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+  // 2. Subdued Ambient Fill Light (darker space ambient)
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.45);
   lightsGroup.add(ambientLight);
 
-  // 3. Subtle Blue Space Fill Light
-  const fillLight = new THREE.DirectionalLight(0x0066ff, 0.25);
+  // 3. Subtle Deep Blue Fill
+  const fillLight = new THREE.DirectionalLight(0x0044bb, 0.15);
   fillLight.position.set(-150, -50, -150);
   lightsGroup.add(fillLight);
 
